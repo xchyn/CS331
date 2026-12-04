@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final review</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/notes.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html">CSCI 331</a>
+  <span class="crumb">Final review</span>
+  <nav class="topnav">
+    <a href="ex-midterm.html">&larr; Prev</a>
+    <a href="index.html">Contents</a>
+    <a href="setup-sql.html">Next &rarr;</a>
+    <button class="iconbtn" id="themebtn" type="button" title="Light / dark">&#9686;</button>
+  </nav>
+</div></header>
+<div class="wrap">
+  <aside class="toc"><p class="toc-title">On this page</p><ol>
+    <li><a href="#shape"><span class="t">F.1</span>What the exam looks like</a></li>
+    <li><a href="#db"><span class="t">F.2</span>The practice databases</a></li>
+    <li><a href="#p1"><span class="t">F.3</span>Problem 1 &mdash; yes or no, and which constraint</a></li>
+    <li><a href="#p2"><span class="t">F.4</span>Problem 2 &mdash; relational algebra</a></li>
+    <li><a href="#p3"><span class="t">F.5</span>Problem 3 &mdash; SQL</a></li>
+    <li><a href="#p4"><span class="t">F.6</span>Problem 4 &mdash; Datalog</a></li>
+    <li><a href="#p5"><span class="t">F.7</span>Problem 5 &mdash; sorting and searching</a></li>
+    <li><a href="#p6"><span class="t">F.8</span>Problem 6 &mdash; normalization</a></li>
+    <li><a href="#p7"><span class="t">F.9</span>Problem 7 &mdash; schedules and locking</a></li>
+    <li><a href="#last"><span class="t">F.10</span>The last week, and the 120 minutes</a></li>
+  </ol></aside>
+  <main>
+
+<div class="chhead">
+  <span class="chpart">Review &middot; Lectures 1&ndash;24</span>
+  <span class="chnum">Final</span>
+  <h1>What to revise, and how</h1>
+  <p class="chsum">Seven problems, 100 points, 120 minutes, closed book, and a
+  calculator is allowed. This page says what each problem asks for, how to go
+  about it, and what loses marks &mdash; then gives you three fresh practice
+  problems for every question type, worked in full. Nothing here is taken from
+  the exam, from the question bank behind it, or from Sets 1 to 13, so working
+  through it tells you something the sets cannot.</p>
+</div>
+
+<h2 id="shape"><span class="secnum">F.1</span>What the exam looks like</h2>
+
+<p>Closed book. No notes, no computer, no phone &mdash; but
+<strong>a calculator is allowed</strong>. Bring one; the storage question has
+a number at the end of it that you would otherwise be working out by hand.
+Seven problems on 100 points in 120 minutes, which is <strong>72 seconds a
+point</strong>.</p>
+
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Points</th><th>What it asks for</th><th>Revise with</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="nb">2+2+2+4 = 10</td><td>Four yes/no questions about the schema's constraints; say which constraint fails when the answer is no</td><td>Set 4, and &sect;F.3</td></tr>
+<tr><td>2</td><td class="nb">4+6 = 10</td><td>Two queries in relational algebra, without the join operator</td><td>Sets 5 and 6, and &sect;F.4</td></tr>
+<tr><td>3</td><td class="nb">6+6+4 = 16</td><td>Three pieces of SQL: a query with <code>LIKE</code> and <code>OR</code>, an aggregate with <code>GROUP BY</code>, and a <code>DELETE</code></td><td>Sets 7 and 8, and &sect;F.5</td></tr>
+<tr><td>4</td><td class="nb">8</td><td>One query as a set of safe Datalog rules</td><td>Set 10, and &sect;F.6</td></tr>
+<tr><td>5</td><td class="nb">8+8 = 16</td><td>Name the algorithm the engine would use for two given queries, and estimate the worst-case time, showing the analysis in powers of two</td><td>Sets 11 and 12, and &sect;F.7</td></tr>
+<tr><td>6</td><td class="nb">5+4+5+6 = 20</td><td>Candidate keys, dependency preservation, lossless join, and BCNF against 3NF &mdash; on one schema and one decomposition</td><td>Set 9, and &sect;F.8</td></tr>
+<tr><td>7</td><td class="nb">3+8+3+6 = 20</td><td>A schedule: conflict graph, view serializability, the two locking protocols, and a lock placement</td><td>Set 13, and &sect;F.9</td></tr>
+</tbody></table></div>
+
+<p>Problems 1 to 5 all run against <strong>one database</strong>, described on
+the last page of the exam in words, in SQL, and with its storage parameters.
+You may tear that page off, and you should: you will be looking at it for half
+the paper. Problems 6 and 7 stand on their own &mdash; they are a relational
+schema with a set of dependencies, and a schedule of transactions, and neither
+mentions the database at all.</p>
+
+<div class="box note"><span class="bt">Where the points are</span>
+<p><strong>60 of the 100 points are the second half of the course</strong>
+&mdash; Datalog, storage, normalization, concurrency (Problems 4 to 7). Another
+26 are queries in algebra and SQL, and 10 are constraints. There is
+<strong>no diagram to draw</strong>: no ER, no EER, no mapping question.</p>
+<p>That is the opposite balance from the midterm, and it is worth saying out
+loud, because the instinct after a first exam is to revise the way you revised
+last time. Problems 6 and 7 together are 40 points and they are the two that
+reward practice most, because both are mechanical once you know the
+algorithm.</p></div>
+
+<div class="box warn"><span class="bt">Four conventions that are marked</span>
+<p><strong>No join.</strong> The algebra question restricts you to selection,
+projection, product, union and difference, and the SQL question bars the set
+operators and the <code>JOIN</code> keyword. Write products and conditions,
+the way Sets 5 to 8 do; it is never wrong and it is what the lecture notes
+do.</p>
+<p><strong>SQL vocabulary.</strong> Everything on the paper can be written
+with <code>SELECT</code>, <code>FROM</code>, <code>WHERE</code> with the comma
+product, <code>DISTINCT</code>, <code>LIKE</code>, <code>BETWEEN</code>,
+<code>IN</code> and <code>NOT IN</code> against a subquery, the five aggregate
+functions, <code>GROUP BY</code>, <code>HAVING</code> and
+<code>ORDER BY</code>. Use <code>!=</code> for inequality.</p>
+<p><strong>Powers of two, calculator or no calculator.</strong> The storage
+question asks you to show the analysis, and the analysis is exponents. Put
+every quantity down as <code>2<sup>k</sup></code> on the first line &mdash;
+record length, number of records, block size, access time, memory &mdash; and
+let every line after it add and subtract exponents. A bare number lifted off a
+calculator is not an analysis and will not be marked as one, even when it is
+the right number; a derivation that stops one line short of converting
+<code>2<sup>15</sup></code> into hours is worth nearly all of the
+marks.</p>
+<p><strong>Show your work.</strong> The paper says so, and on the
+normalization and concurrency questions the work <em>is</em> the answer. A
+candidate key with no closure written out, or a &ldquo;yes it is
+serializable&rdquo; with no graph, is most of the marks gone whether or not
+the conclusion is right.</p></div>
+
+<div class="box note"><span class="bt">How the practice on this page is arranged</span>
+<p>Each of &sect;F.3 to &sect;F.9 states the method and then gives
+<strong>three</strong> worked problems. They are not three versions of one
+question: within each three the operations, the shapes and the verdicts
+differ, so that between them they cover more ground than any single paper can
+ask for. Work all three of a section and you will have met every answer that
+section's question can have.</p>
+<p>The first two problems of &sect;F.3 to &sect;F.7 use the Observatory
+Database and the third uses the Conference Database. The sizes vary too
+&mdash; the schedules in &sect;F.9 have three, four and five transactions, and
+the schemas in &sect;F.8 have seven attributes, eight, and eight split three
+ways &mdash; because the method is the same at every size and the exam will
+pick one.</p></div>
+
+
+<h2 id="db"><span class="secnum">F.2</span>The practice databases</h2>
+
+<p>Problems 1 to 5 of the exam all run against one database printed on the
+last page, which you will be reading cold. Two databases follow, both ours and
+neither of them the one on the exam. Read each the same way you will have to
+read that one: the primary keys first, then which way the foreign keys point,
+then the rows.</p>
+
+<h3>The Observatory Database</h3>
+
+<p>The Observatory Database tracks astronomers, the observatories they are
+posted to, the instruments installed there, and the observing programmes that
+are allocated time on those instruments.</p>
+
+<p>Every astronomer has a globally unique identifier and a unique email
+address, and the database stores the country, birth date and citation count of
+each. An astronomer may (but need not) be posted to one or more observatories
+over time; the database records the date of arrival and the date of departure
+(if any), and an astronomer may be posted again to an observatory he or she has
+left. Each observatory has a globally unique identifier, name, country and
+altitude, and may have a director, who is one of the astronomers; one
+astronomer may direct several observatories, and need not direct any. An
+instrument is identified <em>within</em> its observatory, and has a kind and a
+year of installation. Each programme has a globally unique identifier, title,
+topic and budget; a programme is allocated nights on a given instrument at a
+given observatory, at a given cost.</p>
+
+<pre>astronomer (<u>astroId</u>, email, country, birthDate, citations)
+observ     (<u>obsId</u>, name, country, altitude)
+posting    (<u>astroId</u>, <u>obsId</u>, <u>arrived</u>, departed)
+director   (<u>obsId</u>, astroId)
+instrument (<u>obsId</u>, <u>instId</u>, kind, installed)
+program    (<u>progId</u>, title, topic, budget)
+allocation (<u>progId</u>, <u>obsId</u>, <u>instId</u>, nights, cost)</pre>
+
+<div class="tablewrap"><table>
+<thead><tr><th>field</th><th>in schema</th><th>references schema</th></tr></thead>
+<tbody>
+<tr><td><code>astroId</code></td><td><code>posting</code>, <code>director</code></td><td><code>astronomer</code></td></tr>
+<tr><td><code>obsId</code></td><td><code>posting</code>, <code>director</code>, <code>instrument</code></td><td><code>observ</code></td></tr>
+<tr><td><code>progId</code></td><td><code>allocation</code></td><td><code>program</code></td></tr>
+<tr><td><code>obsId</code>, <code>instId</code></td><td><code>allocation</code></td><td><code>instrument</code></td></tr>
+</tbody></table></div>
+
+<p>There is a <strong>unique index on <code>astronomer(email)</code></strong>,
+so <code>email</code> is a key of <code>astronomer</code> even though
+<code>astroId</code> is the primary one. Problem 5 will care about that and
+nothing else will.</p>
+
+<div class="box warn"><span class="bt">The last line of the schema is the one to read twice</span>
+<p><code>instrument</code> is a <strong>weak entity</strong>: its identifier
+<code>instId</code> is unique only within an observatory, so its primary key is
+the pair <code>(obsId, instId)</code>, and <code>CAM-1</code> at
+<code>OB-03</code> and <code>CAM-1</code> at <code>OB-05</code> are two
+different instruments. Everything that refers to an instrument must therefore
+carry <strong>both</strong> columns, which is why <code>allocation</code>'s
+foreign key is the pair <code>(obsId, instId)</code> against
+<code>instrument</code> and not <code>instId</code> against anything.</p>
+<p>Matching on half of a composite key is the single commonest way to lose
+marks on Problems 2 and 3, and on this data it does not produce an empty
+answer &mdash; it produces a plausible, wrong, larger one. The exam's database
+will have a table of this shape; find it before you write a query.</p></div>
+
+<div class="box note"><span class="bt">The storage parameters</span>
+<p>Exactly as the exam states them. All tables are stored as files of
+fixed-length records, so that every character occupies one byte, every numeric
+item occupies 8 bytes, every date item occupies 8 bytes, and the storage
+occupied by an entire record is the sum of the sizes of its items.</p>
+<pre>block size             b   =  16 kilobytes
+block access time      t&#8203;<sub>b</sub>  &asymp;  1/512 second
+core memory available          32 gigabytes
+the file astronomer, at its maximum intended size,
+       accommodates about 2 billion astronomers</pre>
+<p>The column widths you need for that calculation are
+<code>astroId VARCHAR(16)</code>, <code>email VARCHAR(32)</code>,
+<code>country VARCHAR(16)</code>, <code>birthDate DATE</code> and
+<code>citations NUMBER(*,0)</code>.</p></div>
+
+<p>The rows below are a small instance of the same schema, for the query
+practice. They have nothing to do with the two billion records of Problem 5
+&mdash; that is a statement about how big the file is <em>meant</em> to get,
+and it is used only for the arithmetic.</p>
+
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="5"><code>astronomer</code></th></tr>
+<tr><th style="text-align:center">astroId</th><th style="text-align:center">email</th><th style="text-align:center">country</th><th style="text-align:center">birthDate</th><th style="text-align:center">citations</th></tr></thead>
+<tbody>
+<tr><td>AS-001</td><td>n.okafor@sky.org</td><td>Nigeria</td><td>1979-04-12</td><td>4200</td></tr>
+<tr><td>AS-002</td><td>l.holm@sky.org</td><td>Norway</td><td>1985-11-30</td><td>1850</td></tr>
+<tr><td>AS-003</td><td>p.raghavan@sky.org</td><td>India</td><td>1972-02-18</td><td>9100</td></tr>
+<tr><td>AS-004</td><td>m.tanaka@sky.org</td><td>Japan</td><td>1990-07-05</td><td>640</td></tr>
+<tr><td>AS-005</td><td>i.falk@sky.org</td><td>Sweden</td><td>1988-09-21</td><td>1120</td></tr>
+<tr><td>AS-006</td><td>c.mendes@sky.org</td><td>Brazil</td><td>1981-01-09</td><td>3050</td></tr>
+<tr><td>AS-007</td><td>a.haddad@sky.org</td><td>Morocco</td><td>1994-06-27</td><td>310</td></tr>
+</tbody></table></div>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4"><code>observ</code></th></tr>
+<tr><th style="text-align:center">obsId</th><th style="text-align:center">name</th><th style="text-align:center">country</th><th style="text-align:center">altitude</th></tr></thead>
+<tbody>
+<tr><td>OB-01</td><td>Cerro Alto</td><td>Chile</td><td>2640</td></tr>
+<tr><td>OB-02</td><td>Mount Ridley</td><td>Australia</td><td>1180</td></tr>
+<tr><td>OB-03</td><td>Pico Frio</td><td>Chile</td><td>3410</td></tr>
+<tr><td>OB-04</td><td>Maunga Rau</td><td>Chile</td><td>2100</td></tr>
+<tr><td>OB-05</td><td>Nord Station</td><td>Norway</td><td><em>null</em></td></tr>
+</tbody></table></div>
+</div>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4"><code>posting</code></th></tr>
+<tr><th style="text-align:center">astroId</th><th style="text-align:center">obsId</th><th style="text-align:center">arrived</th><th style="text-align:center">departed</th></tr></thead>
+<tbody>
+<tr><td>AS-001</td><td>OB-01</td><td>2015-03-01</td><td>2019-08-31</td></tr>
+<tr><td>AS-002</td><td>OB-01</td><td>2016-01-15</td><td>2020-06-30</td></tr>
+<tr><td>AS-002</td><td>OB-01</td><td>2023-02-01</td><td><em>null</em></td></tr>
+<tr><td>AS-002</td><td>OB-05</td><td>2021-04-01</td><td>2022-12-31</td></tr>
+<tr><td>AS-003</td><td>OB-02</td><td>2010-09-01</td><td><em>null</em></td></tr>
+<tr><td>AS-003</td><td>OB-03</td><td>2018-05-01</td><td><em>null</em></td></tr>
+<tr><td>AS-004</td><td>OB-03</td><td>2019-10-01</td><td>2024-03-31</td></tr>
+<tr><td>AS-006</td><td>OB-02</td><td>2013-01-01</td><td>2017-06-30</td></tr>
+<tr><td>AS-006</td><td>OB-04</td><td>2017-07-01</td><td><em>null</em></td></tr>
+<tr><td>AS-007</td><td>OB-05</td><td>2022-08-01</td><td><em>null</em></td></tr>
+</tbody></table></div>
+</div>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="2"><code>director</code></th></tr>
+<tr><th style="text-align:center">obsId</th><th style="text-align:center">astroId</th></tr></thead>
+<tbody>
+<tr><td>OB-01</td><td>AS-001</td></tr>
+<tr><td>OB-02</td><td>AS-003</td></tr>
+<tr><td>OB-03</td><td>AS-003</td></tr>
+<tr><td>OB-05</td><td>AS-007</td></tr>
+</tbody></table></div>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4"><code>program</code></th></tr>
+<tr><th style="text-align:center">progId</th><th style="text-align:center">title</th><th style="text-align:center">topic</th><th style="text-align:center">budget</th></tr></thead>
+<tbody>
+<tr><td>PR-101</td><td>Deep Field Survey of the Southern Sky</td><td>cosmology</td><td>1400000</td></tr>
+<tr><td>PR-102</td><td>Transit Timing of Warm Neptunes</td><td>exoplanets</td><td>620000</td></tr>
+<tr><td>PR-103</td><td>Polarimetry of Young Stellar Objects</td><td>star formation</td><td>500000</td></tr>
+<tr><td>PR-104</td><td>Radio Monitoring of Flare Stars</td><td>stellar activity</td><td>180000</td></tr>
+<tr><td>PR-105</td><td>Infrared Census of the Galactic Bulge</td><td>galactic</td><td>950000</td></tr>
+<tr><td>PR-106</td><td>Wide-Field Monitoring of the Magellanic Clouds</td><td>variable stars</td><td>220000</td></tr>
+</tbody></table></div>
+</div>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4"><code>instrument</code></th></tr>
+<tr><th style="text-align:center">obsId</th><th style="text-align:center">instId</th><th style="text-align:center">kind</th><th style="text-align:center">installed</th></tr></thead>
+<tbody>
+<tr><td>OB-02</td><td>CAM-1</td><td>wide-field camera</td><td>2011</td></tr>
+<tr><td>OB-02</td><td>SPEC-2</td><td>spectrograph</td><td>2014</td></tr>
+<tr><td>OB-03</td><td>CAM-1</td><td>wide-field camera</td><td>2017</td></tr>
+<tr><td>OB-03</td><td>POL-1</td><td>polarimeter</td><td>2020</td></tr>
+<tr><td>OB-04</td><td>SPEC-1</td><td>spectrograph</td><td>2016</td></tr>
+<tr><td>OB-05</td><td>CAM-1</td><td>infrared camera</td><td>2021</td></tr>
+<tr><td>OB-05</td><td>RAD-3</td><td>radio receiver</td><td>2019</td></tr>
+</tbody></table></div>
+</div>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="5"><code>allocation</code></th></tr>
+<tr><th style="text-align:center">progId</th><th style="text-align:center">obsId</th><th style="text-align:center">instId</th><th style="text-align:center">nights</th><th style="text-align:center">cost</th></tr></thead>
+<tbody>
+<tr><td>PR-101</td><td>OB-02</td><td>CAM-1</td><td>18</td><td>150000</td></tr>
+<tr><td>PR-101</td><td>OB-03</td><td>CAM-1</td><td>40</td><td>400000</td></tr>
+<tr><td>PR-102</td><td>OB-02</td><td>SPEC-2</td><td>25</td><td>250000</td></tr>
+<tr><td>PR-102</td><td>OB-04</td><td>SPEC-1</td><td>12</td><td>90000</td></tr>
+<tr><td>PR-103</td><td>OB-03</td><td>CAM-1</td><td>18</td><td>160000</td></tr>
+<tr><td>PR-103</td><td>OB-03</td><td>POL-1</td><td>30</td><td>260000</td></tr>
+<tr><td>PR-105</td><td>OB-03</td><td>CAM-1</td><td>15</td><td>170000</td></tr>
+<tr><td>PR-105</td><td>OB-05</td><td>CAM-1</td><td>22</td><td>330000</td></tr>
+<tr><td>PR-106</td><td>OB-02</td><td>CAM-1</td><td>14</td><td>120000</td></tr>
+</tbody></table></div>
+</div>
+
+
+<div class="box note"><span class="bt">What these rows are built to catch</span>
+<p>Cerro Alto has <strong>no instruments</strong>. Maunga Rau has
+<strong>no director</strong>. Ingrid Falk has <strong>never been posted</strong>
+anywhere. Priya Raghavan <strong>directs two</strong> observatories.
+<code>PR-104</code> has <strong>no allocation</strong>, and so does the radio
+receiver at Nord Station. Lars Holm left Cerro Alto and was
+<strong>posted there again</strong>, so <code>posting</code> holds two rows for
+that pair, one of them with a null <code>departed</code>.
+<code>CAM-1</code> exists at <strong>three different observatories</strong>.
+<code>PR-103</code> has <strong>two allocations at one and the same
+observatory</strong>. <code>PR-106</code>'s only camera is in
+<strong>Australia</strong>. One allocation costs <strong>exactly
+250,000</strong>. And Nord Station's altitude is <strong>null</strong>.</p>
+<p>Each of those is a row that a careless query silently loses or silently
+keeps. The exam's sample database will have been built the same way, so when an
+answer comes back suspiciously tidy, go looking for the row that should have
+been awkward.</p></div>
+
+
+
+<h3>The Conference Database</h3>
+
+<p>A second database, with a deliberately different shape. Read it the way you
+will have to read the exam's: the primary keys first, then which way the
+foreign keys point, then the rows.</p>
+
+<p>The Conference Database tracks researchers, the institutes they are
+affiliated with, the conference series they publish at, and the papers
+submitted to each edition of those series.</p>
+
+<p>Every researcher has a globally unique identifier and a unique ORCID, and
+the database stores the country, the year the researcher started, and an
+h-index. A researcher may (but need not) be affiliated with one or more
+institutes over time; the database records the year the affiliation began and
+the year it ended (if any), and a researcher may return to an institute he or
+she has left. Each institute has a globally unique identifier, name, country
+and year of founding. A conference series &mdash; a <em>venue</em> &mdash; has
+a globally unique identifier, name, field and year first held, and is held in
+a given year in a given city and country, with a recorded attendance. Each
+paper has a globally unique identifier, title, area and length in pages, and
+is written by one or more researchers, each at a stated position in the author
+list. A paper may be submitted to any edition of any venue, and the database
+records the decision and the reviewers' score.</p>
+
+<pre>researcher  (<u>resId</u>, orcid, country, startYear, hIndex)
+institute   (<u>instId</u>, name, country, founded)
+affiliation (<u>resId</u>, <u>instId</u>, <u>fromYear</u>, toYear)
+venue       (<u>venueId</u>, name, field, firstHeld)
+edition     (<u>venueId</u>, <u>year</u>, city, country, attendees)
+paper       (<u>paperId</u>, title, area, pages)
+authorship  (<u>paperId</u>, <u>resId</u>, position)
+submission  (<u>paperId</u>, <u>venueId</u>, <u>year</u>, decision, score)</pre>
+
+<div class="tablewrap"><table>
+<thead><tr><th>field</th><th>in schema</th><th>references schema</th></tr></thead>
+<tbody>
+<tr><td><code>resId</code></td><td><code>affiliation</code>, <code>authorship</code></td><td><code>researcher</code></td></tr>
+<tr><td><code>instId</code></td><td><code>affiliation</code></td><td><code>institute</code></td></tr>
+<tr><td><code>venueId</code></td><td><code>edition</code></td><td><code>venue</code></td></tr>
+<tr><td><code>paperId</code></td><td><code>authorship</code>, <code>submission</code></td><td><code>paper</code></td></tr>
+<tr><td><code>venueId</code>, <code>year</code></td><td><code>submission</code></td><td><code>edition</code></td></tr>
+</tbody></table></div>
+
+<p>There is a <strong>unique index on <code>researcher(orcid)</code></strong>,
+which &sect;F.7 will want and nothing else will.</p>
+
+<div class="box warn"><span class="bt">The weak entity is wearing a disguise</span>
+<p><code>edition</code> is keyed by <code>(venueId, year)</code> &mdash; the
+same shape as <code>instrument</code> in the Observatory Database, except that
+the second component is a <em>year</em>, which does not look like an
+identifier and is therefore easy to overlook. <code>VLDC</code> 2025 and
+<code>PACS</code> 2025 are two different editions; so are <code>VLDC</code>
+2025 and <code>VLDC</code> 2026.</p>
+<p>Consequently <code>submission</code>&rsquo;s foreign key into
+<code>edition</code> is the pair <code>(venueId, year)</code>, and anything
+that reaches an edition from a submission must match on <strong>both</strong>.
+There are three editions in 2025 and three more in 2026, so matching on
+<code>year</code> alone does not come back empty &mdash; it comes back
+wrong.</p>
+<p>Note also what is <em>not</em> here. Nothing says the positions in an
+author list are distinct, so two co-authors may both be at position 1. Nothing
+says a paper is submitted to at most one venue; <code>PA-08</code> is
+submitted to two. And <code>authorship</code> is a plain many-to-many with no
+counterpart in the Observatory Database, which is the kind of table a query
+has to pass <em>through</em> rather than filter on.</p></div>
+
+<div class="box note"><span class="bt">The storage parameters</span>
+<p>Different numbers from the Observatory Database, deliberately. Same
+assumptions: fixed-length records, one byte per character, 8 bytes per numeric
+item, 8 bytes per date item, and a record as long as the sum of its items.</p>
+<pre>block size             b   =  8 kilobytes
+block access time      t&#8203;<sub>b</sub>  &asymp;  1/1024 second
+core memory available          128 gigabytes
+the file researcher, at its maximum intended size,
+       accommodates about 512 million (potential) researchers</pre>
+<p>The column widths for that calculation are
+<code>resId VARCHAR(12)</code>, <code>orcid VARCHAR(24)</code>,
+<code>country VARCHAR(24)</code>, <code>startYear NUMBER(4,0)</code> and
+<code>hIndex NUMBER(4,0)</code>.</p></div>
+
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="5"><code>researcher</code></th></tr>
+<tr><th style="text-align:center">resId</th><th style="text-align:center">orcid</th><th style="text-align:center">country</th><th style="text-align:center">startYear</th><th style="text-align:center">hIndex</th></tr></thead>
+<tbody>
+<tr><td>RS-01</td><td>0000-0002-1825-0097</td><td>Germany</td><td>2009</td><td>34</td></tr>
+<tr><td>RS-02</td><td>0000-0001-7342-4428</td><td>Ethiopia</td><td>2014</td><td>19</td></tr>
+<tr><td>RS-03</td><td>0000-0003-9055-6310</td><td>Japan</td><td>2006</td><td>41</td></tr>
+<tr><td>RS-04</td><td>0000-0002-6613-5502</td><td>Chile</td><td>2018</td><td>8</td></tr>
+<tr><td>RS-05</td><td>0000-0001-4480-9173</td><td>Germany</td><td>2011</td><td>27</td></tr>
+<tr><td>RS-06</td><td>0000-0003-2201-8864</td><td>Canada</td><td>2016</td><td>15</td></tr>
+</tbody></table></div>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4"><code>institute</code></th></tr>
+<tr><th style="text-align:center">instId</th><th style="text-align:center">name</th><th style="text-align:center">country</th><th style="text-align:center">founded</th></tr></thead>
+<tbody>
+<tr><td>I-01</td><td>Rhine Institute of Computing</td><td>Germany</td><td>1971</td></tr>
+<tr><td>I-02</td><td>Addis Data Laboratory</td><td>Ethiopia</td><td>2004</td></tr>
+<tr><td>I-03</td><td>Lakeside Institute</td><td>Canada</td><td>1988</td></tr>
+<tr><td>I-04</td><td>Zurich Centre for Algorithms</td><td>Switzerland</td><td>1996</td></tr>
+<tr><td>I-05</td><td>Lund Systems Institute</td><td>Sweden</td><td>1982</td></tr>
+</tbody></table></div>
+</div>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4"><code>affiliation</code></th></tr>
+<tr><th style="text-align:center">resId</th><th style="text-align:center">instId</th><th style="text-align:center">fromYear</th><th style="text-align:center">toYear</th></tr></thead>
+<tbody>
+<tr><td>RS-01</td><td>I-01</td><td>2009</td><td><em>null</em></td></tr>
+<tr><td>RS-02</td><td>I-02</td><td>2014</td><td>2019</td></tr>
+<tr><td>RS-02</td><td>I-02</td><td>2023</td><td><em>null</em></td></tr>
+<tr><td>RS-02</td><td>I-05</td><td>2019</td><td>2023</td></tr>
+<tr><td>RS-03</td><td>I-01</td><td>2006</td><td>2015</td></tr>
+<tr><td>RS-03</td><td>I-03</td><td>2015</td><td><em>null</em></td></tr>
+<tr><td>RS-04</td><td>I-03</td><td>2018</td><td><em>null</em></td></tr>
+<tr><td>RS-06</td><td>I-05</td><td>2016</td><td><em>null</em></td></tr>
+</tbody></table></div>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4"><code>venue</code></th></tr>
+<tr><th style="text-align:center">venueId</th><th style="text-align:center">name</th><th style="text-align:center">field</th><th style="text-align:center">firstHeld</th></tr></thead>
+<tbody>
+<tr><td>ISIR</td><td>Information Storage and Retrieval</td><td>storage</td><td>1986</td></tr>
+<tr><td>PACS</td><td>Parallel and Concurrent Systems</td><td>concurrency</td><td>1991</td></tr>
+<tr><td>TORC</td><td>Theory of Recursive Computation</td><td>theory</td><td>2003</td></tr>
+<tr><td>VLDC</td><td>Very Large Data Conference</td><td>databases</td><td>1975</td></tr>
+</tbody></table></div>
+</div>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="5"><code>edition</code></th></tr>
+<tr><th style="text-align:center">venueId</th><th style="text-align:center">year</th><th style="text-align:center">city</th><th style="text-align:center">country</th><th style="text-align:center">attendees</th></tr></thead>
+<tbody>
+<tr><td>ISIR</td><td>2026</td><td>Lisbon</td><td>Portugal</td><td>640</td></tr>
+<tr><td>PACS</td><td>2025</td><td>Bordeaux</td><td>France</td><td>480</td></tr>
+<tr><td>PACS</td><td>2026</td><td>Santiago</td><td>Chile</td><td>510</td></tr>
+<tr><td>TORC</td><td>2025</td><td>Reykjavik</td><td>Iceland</td><td>210</td></tr>
+<tr><td>VLDC</td><td>2024</td><td>Munich</td><td>Germany</td><td>1400</td></tr>
+<tr><td>VLDC</td><td>2025</td><td>Kyoto</td><td>Japan</td><td>1650</td></tr>
+<tr><td>VLDC</td><td>2026</td><td>Montreal</td><td>Canada</td><td>1520</td></tr>
+</tbody></table></div>
+</div>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4"><code>paper</code></th></tr>
+<tr><th style="text-align:center">paperId</th><th style="text-align:center">title</th><th style="text-align:center">area</th><th style="text-align:center">pages</th></tr></thead>
+<tbody>
+<tr><td>PA-01</td><td>Adaptive Indexing under Skewed Workloads</td><td>indexing</td><td>14</td></tr>
+<tr><td>PA-02</td><td>A Lock-Free Queue with Bounded Memory</td><td>concurrency</td><td>12</td></tr>
+<tr><td>PA-03</td><td>On the Hardness of Schema Matching</td><td>theory</td><td>22</td></tr>
+<tr><td>PA-04</td><td>Columnar Layouts for Cold Storage</td><td>storage</td><td>16</td></tr>
+<tr><td>PA-05</td><td>Streaming Joins over Unbounded Relations</td><td>databases</td><td>18</td></tr>
+<tr><td>PA-06</td><td>Verified Serializability Checking</td><td>concurrency</td><td>20</td></tr>
+<tr><td>PA-07</td><td>Notes on Recursive Query Evaluation</td><td>theory</td><td>10</td></tr>
+<tr><td>PA-08</td><td>Compressed Bitmaps Revisited</td><td>indexing</td><td>15</td></tr>
+<tr><td>PA-09</td><td>Learned Cardinality without Training</td><td>databases</td><td>13</td></tr>
+</tbody></table></div>
+</div>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="3"><code>authorship</code></th></tr>
+<tr><th style="text-align:center">paperId</th><th style="text-align:center">resId</th><th style="text-align:center">position</th></tr></thead>
+<tbody>
+<tr><td>PA-01</td><td>RS-01</td><td>1</td></tr>
+<tr><td>PA-01</td><td>RS-05</td><td>2</td></tr>
+<tr><td>PA-02</td><td>RS-02</td><td>1</td></tr>
+<tr><td>PA-03</td><td>RS-03</td><td>1</td></tr>
+<tr><td>PA-03</td><td>RS-04</td><td>2</td></tr>
+<tr><td>PA-04</td><td>RS-05</td><td>1</td></tr>
+<tr><td>PA-05</td><td>RS-01</td><td>1</td></tr>
+<tr><td>PA-05</td><td>RS-03</td><td>2</td></tr>
+<tr><td>PA-06</td><td>RS-02</td><td>1</td></tr>
+<tr><td>PA-06</td><td>RS-06</td><td>2</td></tr>
+<tr><td>PA-07</td><td>RS-04</td><td>1</td></tr>
+<tr><td>PA-08</td><td>RS-05</td><td>1</td></tr>
+<tr><td>PA-09</td><td>RS-03</td><td>1</td></tr>
+</tbody></table></div>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="5"><code>submission</code></th></tr>
+<tr><th style="text-align:center">paperId</th><th style="text-align:center">venueId</th><th style="text-align:center">year</th><th style="text-align:center">decision</th><th style="text-align:center">score</th></tr></thead>
+<tbody>
+<tr><td>PA-01</td><td>VLDC</td><td>2024</td><td>accepted</td><td>8</td></tr>
+<tr><td>PA-01</td><td>VLDC</td><td>2026</td><td>accepted</td><td>8</td></tr>
+<tr><td>PA-02</td><td>PACS</td><td>2025</td><td>accepted</td><td>9</td></tr>
+<tr><td>PA-03</td><td>PACS</td><td>2026</td><td>rejected</td><td>4</td></tr>
+<tr><td>PA-03</td><td>VLDC</td><td>2025</td><td>rejected</td><td>4</td></tr>
+<tr><td>PA-04</td><td>ISIR</td><td>2026</td><td>accepted</td><td>7</td></tr>
+<tr><td>PA-05</td><td>VLDC</td><td>2024</td><td>accepted</td><td>6</td></tr>
+<tr><td>PA-05</td><td>VLDC</td><td>2026</td><td>accepted</td><td>10</td></tr>
+<tr><td>PA-06</td><td>PACS</td><td>2026</td><td>rejected</td><td>5</td></tr>
+<tr><td>PA-08</td><td>PACS</td><td>2025</td><td>accepted</td><td>8</td></tr>
+<tr><td>PA-08</td><td>VLDC</td><td>2026</td><td>rejected</td><td>3</td></tr>
+<tr><td>PA-09</td><td>VLDC</td><td>2025</td><td>accepted</td><td>9</td></tr>
+</tbody></table></div>
+</div>
+
+
+<div class="box note"><span class="bt">What these rows are built to catch</span>
+<p><code>RS-05</code> has <strong>no affiliation</strong> at all. The Zurich
+institute has <strong>no affiliated researcher</strong>. The Reykjavik edition
+of <code>TORC</code> has <strong>no submission</strong>, and
+<code>PA-07</code> has <strong>none either</strong>. <code>RS-02</code> left
+institute <code>I-02</code> and <strong>returned to it</strong>, so
+<code>affiliation</code> holds two rows for that pair, one of them with a null
+<code>toYear</code>. <strong>Three editions are in 2025</strong> and three more
+in 2026. One submission scores <strong>exactly 7</strong> and one
+<strong>exactly 6</strong>. <code>PA-01</code> and <code>PA-05</code> are each
+accepted <strong>twice at one venue</strong>, in different years.
+<code>PA-03</code> and <code>PA-08</code> are each submitted to
+<strong>two different venues</strong>. And two authors of <code>PA-03</code>
+share <strong>position 1</strong>.</p></div>
+
+<div class="box extra"><span class="bt">Running it, and checking the answers</span>
+<p><code>sql/observatory.sql</code> and <code>sql/conference.sql</code> build
+these two databases on MySQL or MariaDB &mdash; <code>mysql &lt;
+observatory.sql</code> &mdash; so every query on this page can be run rather
+than believed. The outputs printed below the answers are what the server
+returned, including the blocks that show what a careless query gives
+instead.</p>
+<p><code>sql/check_final.py</code> does the same for the three problems that
+are not queries. It re-derives the candidate keys, projections, normal
+forms and synthesis of all three Practice F problems, the conflict graphs,
+view tables and lock placements of all three Practice G problems, and the
+whole of Practice E's arithmetic in exact powers of two, and asserts each
+one. Run it with <code>python3 check_final.py</code>; it needs
+nothing but Python and <code>check_set13.py</code>, which sits beside it.</p></div>
+
+
+<h2 id="p1"><span class="secnum">F.3</span>Problem 1 &mdash; yes or no, and which constraint <span class="nb">[2+2+2+4 = 10 pts]</span></h2>
+
+<p>Four short parts, independent of one another. Each describes an operation
+on the database and asks whether it goes through; when it does not, you must
+name the constraint that stops it. The parts are worth 2, 2, 2 and 4, and the
+four-pointer is always the one with several statements in it.</p>
+
+<p>The five constraints, their abbreviations and what breaks each are
+tabulated in <a href="ex-midterm.html#p4">&sect;M.6 of the midterm review</a>;
+the same five, unchanged. What follows is the method, and then three practice
+problems that between them cover more operations than any one exam can.</p>
+
+<div class="box worked"><span class="bt">The method, in four questions</span>
+<p><strong>1. What is the primary key of the table being touched?</strong>
+Copy it off the schema page rather than recalling it. Most parts of this
+question are decided by the key and nothing else: two rows can coexist unless
+they agree on <em>every</em> column of it, and an operation that would make
+them agree is refused.</p>
+<p><strong>2. Is anything null that may not be?</strong> No part of a primary
+key may ever be null &mdash; that needs no declaration and is E.I.C. A column
+declared <code>NOT NULL</code> is N.C. Everything else may be null, including
+a foreign key.</p>
+<p><strong>3. Does every foreign key find its parent, at the moment the
+statement runs?</strong> Order matters, and &ldquo;the database is
+empty&rdquo; in the preamble is doing work. A composite foreign key must find
+a parent matching on <em>all</em> of its columns.</p>
+<p><strong>4. For a delete, ask the question backwards.</strong> A row cannot
+go while a child still points at it; that is R.I.C. refusing a deletion rather
+than an insertion, which catches people who have only practised
+inserts.</p></div>
+
+<div class="box warn"><span class="bt">Four things that are not what they look like</span>
+<p><strong>&ldquo;Key constraint&rdquo; is wider than &ldquo;primary
+key&rdquo;.</strong> A <code>UNIQUE</code> index is a declared key too, and
+breaking it is K.C. The schema page will have one on the table you are about
+to look at hardest.</p>
+<p><strong>A null in a foreign key is legal</strong> unless that column is
+also part of the primary key or separately declared <code>NOT NULL</code>.
+&ldquo;We do not know which one&rdquo; is a thing the relational model is
+designed to be able to say.</p>
+<p><strong>An update is an insert and a delete at once.</strong> Changing a
+key column can collide with an existing row (K.C.) or orphan a child (R.I.C.);
+changing a foreign key column can point at nothing (R.I.C.). Decide which of
+the two halves you are being asked about.</p>
+<p><strong>Data that is obviously nonsense may still be legal.</strong> The
+question is what the <em>declared</em> constraints forbid, not what a sensible
+database would contain. Say Yes, then add one sentence observing that the
+schema permits something it probably should not &mdash; that costs nothing and
+sometimes earns something.</p></div>
+
+<details class="prob"><summary data-label="Practice A1">Observatory Database,
+with the rows of &sect;F.2 already in it except where a part says otherwise.
+<p>(a) <span class="nb">[2]</span> Three rows are offered to
+<code>posting</code>, one at a time. Say for each whether it is accepted, and
+if not, which constraint refuses it.</p>
+<pre>'AS-002', 'OB-01', '2023-02-01', '2026-05-31'
+'AS-005', 'OB-01', '2023-02-01', NULL
+'AS-001', 'OB-02', NULL,         NULL</pre>
+<p>(b) <span class="nb">[2]</span> Does this statement succeed?</p>
+<pre>UPDATE allocation
+   SET instId = 'SPEC-2'
+ WHERE progId = 'PR-101' AND obsId = 'OB-03' AND instId = 'CAM-1';</pre>
+<p>(c) <span class="nb">[2]</span> Does this statement succeed?</p>
+<pre>DELETE FROM program WHERE progId = 'PR-104';</pre>
+<p>(d) <span class="nb">[4]</span> The database is emptied. These four rows
+are then inserted, in this order. Does the sequence go through?</p>
+<pre>into observ:      'OB-03', 'Pico Frio', 'Chile', 3410
+into instrument:  'OB-03', 'CAM-1', 'wide-field camera', 2017
+into program:     'PR-101', 'Deep Field Survey of the Southern Sky', 'cosmology', 1400000
+into allocation:  'PR-101', 'OB-03', 'CAM-1', 40, 400000</pre></summary>
+<div class="sol">
+<p><strong>(a) No, Yes, No.</strong></p>
+<p>The first is <strong>refused, K.C.</strong>: the primary key of
+<code>posting</code> is <code>(astroId, obsId, arrived)</code>, and
+<code>('AS-002', 'OB-01', '2023-02-01')</code> is already in the table &mdash;
+it is Lars Holm's second spell at Cerro Alto. The differing
+<code>departed</code> is outside the key and does not help.</p>
+<pre>ERROR 1062 (23000): Duplicate entry 'AS-002-OB-01-2023-02-01' for key 'PRIMARY'</pre>
+<p>The second is <strong>accepted</strong>. Its key differs in the first
+column, both foreign keys find their parents, and the null
+<code>departed</code> is outside the key.</p>
+<p>The third is <strong>refused, E.I.C.</strong>: <code>arrived</code> is part
+of the primary key and no component of a primary key may be null. Note that
+this is not N.C. &mdash; nothing in the DDL declares
+<code>arrived NOT NULL</code>; entity integrity applies to key columns
+automatically.</p>
+<p><strong>(b) No &mdash; R.I.C.</strong> The update would leave the
+allocation pointing at the instrument <code>('OB-03', 'SPEC-2')</code>, and no
+such instrument exists: <code>SPEC-2</code> is installed at
+<code>OB-02</code>, not at <code>OB-03</code>. The foreign key of
+<code>allocation</code> is the pair, so changing half of it is exactly as
+dangerous as changing both.</p>
+<pre>ERROR 1452 (23000): Cannot add or update a child row: a foreign key
+constraint fails (`observatory`.`allocation`, CONSTRAINT `allocation_ibfk_2`
+FOREIGN KEY (`obsId`, `instId`) REFERENCES `instrument` (`obsId`, `instId`))</pre>
+<p><strong>(c) Yes.</strong> <code>PR-104</code> is the one programme with no
+allocation, so nothing references it and the row goes. Had the question named
+any other programme the answer would have been no, R.I.C., with the
+allocations as the obstruction.</p>
+<p><strong>(d) Yes.</strong> Each statement finds what it needs when it runs:
+the instrument's parent observatory was inserted first, and the allocation's
+two parents &mdash; the programme by <code>progId</code>, and the instrument
+by the <em>pair</em> <code>('OB-03', 'CAM-1')</code> &mdash; were both
+inserted before it. Reorder the first two statements, or the last two, and the
+sequence fails.</p>
+<p><strong>(a) packs three different verdicts into two points</strong>, which
+is why it is worth doing with the schema page covered. One row repeats a key,
+one is fine, one nulls a key column. If you can sort those three in thirty
+seconds you can do any version of this part.</p>
+<p><strong>(b) and (c) are the same constraint seen from opposite
+ends.</strong> R.I.C. refuses an update that would leave a child pointing at
+nothing, and it refuses a delete that would leave a child pointing at nothing.
+Students who have only practised inserts tend to answer (c) with a confident
+&ldquo;no&rdquo; because <code>program</code> sounds important; the question is
+only ever whether anything points at the row.</p>
+<p><strong>The four-point part is a Yes here and a No in Practice A3.</strong>
+A sequence of statements is not automatically a trap. Work through it one
+statement at a time against the state the previous one left, and stop at the
+first failure; if you reach the end, say so.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice A2">Observatory Database,
+with the rows of &sect;F.2.
+<p>(a) <span class="nb">[2]</span> Does this statement succeed?</p>
+<pre>UPDATE astronomer SET email = 'l.holm@sky.org' WHERE astroId = 'AS-004';</pre>
+<p>(b) <span class="nb">[2]</span> Does this statement succeed?</p>
+<pre>UPDATE director SET astroId = NULL WHERE obsId = 'OB-01';</pre>
+<p>(c) <span class="nb">[2]</span> Does this statement succeed?</p>
+<pre>DELETE FROM astronomer WHERE astroId = 'AS-005';</pre>
+<p>(d) <span class="nb">[4]</span> Give two rows that the table
+<code>allocation</code> could never hold at the same time, naming the
+constraint that forbids them; then give two that it <em>can</em> hold,
+differing in as few columns as you can manage. Explain both.</p></summary>
+<div class="sol">
+<p><strong>(a) No &mdash; K.C.</strong> The primary keys
+<code>'AS-004'</code> and <code>'AS-002'</code> differ, so the primary key is
+not the obstacle. The unique index on <code>email</code> is: it makes
+<code>email</code> a second key of <code>astronomer</code>, and
+<code>'l.holm@sky.org'</code> is already Lars Holm's. The server names the
+constraint it broke:</p>
+<pre>ERROR 1062 (23000): Duplicate entry 'l.holm@sky.org'
+for key 'astronomer_idx_email'</pre>
+<p><strong>(b) Yes.</strong> <code>astroId</code> in <code>director</code> is
+a foreign key, but it is not part of the primary key &mdash; the key is
+<code>obsId</code> alone &mdash; and it is not declared
+<code>NOT NULL</code>. Referential integrity is satisfied by a null. The row
+now says that Cerro Alto has no director on record, which is a thing the
+schema is built to be able to say.</p>
+<p><strong>(c) Yes.</strong> Ingrid Falk appears in <code>astronomer</code>
+and nowhere else: no posting, no directorship. Nothing references her row and
+it goes. Name almost any other astronomer and the answer is no, R.I.C.
+&mdash; <code>AS-003</code>, for instance, is referenced four times over.</p>
+<p><strong>(d)</strong> <strong>Cannot coexist:</strong></p>
+<pre>'PR-101', 'OB-03', 'CAM-1', 40, 400000
+'PR-101', 'OB-03', 'CAM-1', 15, 170000</pre>
+<p>The primary key of <code>allocation</code> is
+<code>(progId, obsId, instId)</code> and the two rows agree throughout it, so
+K.C. forbids them. A programme may have at most one allocation on any one
+instrument.</p>
+<p><strong>Can coexist, differing in one column:</strong></p>
+<pre>'PR-101', 'OB-03', 'CAM-1', 40, 400000
+'PR-101', 'OB-03', 'POL-1', 40, 400000</pre>
+<p>They differ in <code>instId</code>, which is in the key, so the key is not
+repeated. Both instruments exist at <code>OB-03</code>, so the composite
+foreign key is satisfied twice over, and nothing forbids two allocations of
+the same length and cost. One column is the least you can get away with,
+because the two rows must differ somewhere in a three-column key.</p>
+<p><strong>(d) is the question asked backwards, and it is worth
+practising.</strong> Reading a constraint off a schema and <em>applying</em> it
+to a row you are given is one skill; <em>constructing</em> a pair of rows that
+a constraint forbids is another, and it is the one that shows you have
+understood what the key means rather than how to pattern-match. A version of
+this appears whenever the paper asks you to explain a No.</p>
+<p><strong>(a), (b) and (c) are three different constraints and two different
+statement kinds</strong> &mdash; a key constraint broken by an update, a
+referential constraint satisfied by a null, and a delete that nothing blocks.
+Notice that none of the three is about an insert. The exam's wording may
+always be about inserts; the constraints do not care.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice A3">Conference Database.
+<p>(a) <span class="nb">[4]</span> Starting from an empty database, these five
+rows are inserted in this order. Which statement is the first to fail, and
+why? What would the smallest change to the order be that makes the whole
+sequence go through?</p>
+<pre>1  into researcher:  'RS-01', '0000-0002-1825-0097', 'Germany', 2009, 34
+2  into paper:       'PA-01', 'Adaptive Indexing under Skewed Workloads', 'indexing', 14
+3  into authorship:  'PA-01', 'RS-01', 1
+4  into submission:  'PA-01', 'VLDC', 2024, 'accepted', 8
+5  into venue:       'VLDC', 'Very Large Data Conference', 'databases', 1975</pre>
+<p>(b) <span class="nb">[2]</span> Can <code>submission</code> hold these two
+rows at the same time?</p>
+<pre>'PA-05', 'VLDC', 2024, 'accepted',  6
+'PA-05', 'VLDC', 2026, 'accepted', 10</pre>
+<p>(c) <span class="nb">[2]</span> Does this statement succeed, against the
+rows of &sect;F.2?</p>
+<pre>DELETE FROM edition WHERE venueId = 'TORC' AND year = 2025;</pre>
+<p>(d) <span class="nb">[2]</span> The schema allows two authors of one paper
+to be recorded at the same position in the author list, and the rows of
+&sect;F.2 contain such a pair. What single line added to the DDL would forbid
+it, and what currently legal situation would that line make
+impossible?</p></summary>
+<div class="sol">
+<p><strong>(a) Statement 4 is the first to fail &mdash; R.I.C.</strong>
+<code>submission</code> has two foreign keys: <code>paperId</code> into
+<code>paper</code>, which statement 2 supplied, and the <strong>pair</strong>
+<code>(venueId, year)</code> into <code>edition</code>, which nothing has
+supplied. There is no edition in the database at all, and no venue either.</p>
+<pre>ERROR 1452 (23000): Cannot add or update a child row: a foreign key
+constraint fails (`conference`.`submission`, CONSTRAINT `submission_ibfk_2`
+FOREIGN KEY (`venueId`, `year`) REFERENCES `edition` (`venueId`, `year`))</pre>
+<p><strong>No reordering of these five statements makes the sequence
+succeed.</strong> The edition <code>('VLDC', 2024)</code> is never inserted,
+and moving statement 5 earlier supplies only the venue. A sixth statement is
+needed &mdash; an insert into <code>edition</code> &mdash; placed after the
+venue and before the submission.</p>
+<p><strong>(b) Yes.</strong> The primary key of <code>submission</code> is
+<code>(paperId, venueId, year)</code> and the two rows differ in
+<code>year</code>. The same paper submitted to two editions of one conference
+is exactly what the key is shaped to allow, and both rows are in the data.</p>
+<p><strong>(c) Yes.</strong> The Reykjavik edition is the one with no
+submissions, so nothing references it. Try the same statement on
+<code>('VLDC', 2024)</code> and it is refused, R.I.C., because two submissions
+point at it.</p>
+<p><strong>(d)</strong> Add to <code>authorship</code>:</p>
+<pre>UNIQUE (paperId, position)</pre>
+<p>which forbids two rows of one paper sharing a position. It would make
+<strong>joint authorship at the same rank impossible</strong> &mdash; and
+<code>PA-03</code>, whose two authors are both recorded at position 1, could
+not be stored at all. Whether that is an improvement is a modelling question,
+not a database one; the point is that it is a choice the schema currently
+makes in the other direction.</p>
+<p><strong>(a) is the four-point part, and the second half of the question is
+where the marks hide.</strong> Naming the failing statement is half of it.
+Saying <em>what would fix it</em> forces you to notice that the missing parent
+is an <code>edition</code> and not a <code>venue</code> &mdash; which is the
+whole content of a composite foreign key, and the thing the schema page is
+trying to tell you.</p>
+<p><strong>Three of these four are Yes.</strong> Nothing says a majority of
+parts must fail; work each one from the key and the foreign keys and let the
+answers fall where they fall.</p>
+<p><strong>(d) is the same reasoning as Practice A2(d), turned once
+more.</strong> There you built rows a constraint forbids; here you build the
+constraint that would forbid rows the schema currently allows. Both are
+exercises in saying precisely what a key means.</p>
+</div></details>
+
+
+<h2 id="p2"><span class="secnum">F.4</span>Problem 2 &mdash; relational algebra <span class="nb">[4+6 = 10 pts]</span></h2>
+
+<p>Two queries against the schema on the last page, in the algebra of Lectures
+8 and 9 &mdash; selection, projection, product, union and difference, and no
+join. The marks split four and six, and the six-point half is always the one
+that needs more than a single expression: a negation, a universal, or a second
+copy of a relation.</p>
+
+<div class="box worked"><span class="bt">Four shapes, and how to tell which you are looking at</span>
+<p><strong>A plain match.</strong> One product of numbered copies, one
+condition that links them and then filters, one projection:</p>
+<pre>&Pi;[&hellip;] &sigma;[F] ( A&#8321; &times; B&#8322; &times; C&#8323; )
+    where   F  &equiv;  [ link &and; link &and; filter ]</pre>
+<p>One link per <code>&times;</code>. Three relations and only one equality
+means a link is missing and the result is a Cartesian explosion.</p>
+<p><strong>Two of the same thing.</strong> &ldquo;Pairs of&hellip;&rdquo;,
+&ldquo;&hellip;that shares a&hellip;with another&hellip;&rdquo;,
+&ldquo;two different&hellip;&rdquo; &mdash; take the product of a relation with
+itself and add an inequality. The two copies must be numbered and every
+attribute in <code>F</code> must carry its number, or the expression says
+nothing.</p>
+<pre>&Pi;[&hellip;] &sigma;[F] ( A&#8321; &times; A&#8322; )      F  &equiv;  [ link &and; id&#8321; &ne; id&#8322; ]</pre>
+<p><strong>A negation.</strong> &ldquo;Never&rdquo;, &ldquo;no&rdquo;,
+&ldquo;none of whose&rdquo;. Collect the identifiers that <em>do</em> have the
+property, subtract from all of them, then go back for the columns asked
+for:</p>
+<pre>Loser   &larr;  &Pi;[id&#8321;] &sigma;[F] ( &hellip; )
+Winner  &larr;  &Pi;[id] Base  &minus;  Loser
+Result  &larr;  &Pi;[&hellip;] &sigma;[id&#8321; = id&#8322;] ( Base&#8321; &times; Winner&#8322; )</pre>
+<p><strong>A universal.</strong> &ldquo;All of whose&rdquo;, &ldquo;only
+ever&rdquo;, &ldquo;every one of whose&rdquo;. Same subtraction, but the set
+you start from is not the whole base relation &mdash; it is those that have at
+least one of the thing being quantified over. Getting that starting set right
+is the question.</p></div>
+
+<div class="box warn"><span class="bt">Three things a marker checks</span>
+<p><strong>Union compatibility at the <code>&minus;</code> and the
+<code>&cup;</code>.</strong> Both sides must have the same number of columns
+from the same domains. That is why a negation projects down to an identifier
+and fetches the other columns afterwards: subtracting a one-column relation
+from a two-column one is not an expression.</p>
+<p><strong>Numbered copies, always.</strong> Not only when a relation appears
+twice &mdash; the numbers are what let the condition and the projection list
+say which operand they mean, and three relations with a country each is the
+usual place that bites.</p>
+<p><strong>A composite foreign key is linked on both columns.</strong> In this
+schema anything reaching <code>instrument</code> from <code>allocation</code>,
+or <code>edition</code> from <code>submission</code>, needs two equalities and
+not one. Half of a composite key does not return nothing; it returns too
+much.</p></div>
+
+<details class="prob"><summary data-label="Practice B1">Observatory Database.
+Give an expression of the relational algebra for each. You may use selection,
+projection, product, union and difference and nothing else &mdash; no join.
+Number every copy of a relation, and put each condition on a line of its own.
+<p>(a) <span class="nb">[4]</span> List every pair of distinct observatories
+that stand in the same country, giving the two identifiers and the
+country.<br>
+(b) <span class="nb">[6]</span> Which observatories have at least one
+instrument and had all of them installed before 2018? Give the
+identifiers.</p></summary>
+<div class="sol">
+<p><strong>(a)</strong></p>
+<pre>&Pi;[obsId&#8321;, obsId&#8322;, country&#8321;] &sigma;[F] ( observ&#8321; &times; observ&#8322; )
+    where   F  &equiv;  [ country&#8321; = country&#8322;  &and;  obsId&#8321; &ne; obsId&#8322; ]</pre>
+<pre>+-------+--------+---------+
+| obsId | obsId2 | country |
++-------+--------+---------+
+| OB-01 | OB-03  | Chile   |
+| OB-01 | OB-04  | Chile   |
+| OB-03 | OB-01  | Chile   |
+| OB-03 | OB-04  | Chile   |
+| OB-04 | OB-01  | Chile   |
+| OB-04 | OB-03  | Chile   |
++-------+--------+---------+</pre>
+<p><strong>(b)</strong></p>
+<pre>Has   &larr;  &Pi;[obsId] instrument
+
+Late  &larr;  &Pi;[obsId] &sigma;[installed &ge; 2018] instrument
+
+Result  &larr;  Has  &minus;  Late</pre>
+<pre>+-------+
+| obsId |
++-------+
+| OB-02 |
+| OB-04 |
++-------+</pre>
+<p><strong>(a) is a relation multiplied by itself, which is the shape people
+do not reach for.</strong> There is only one relation in the question and it
+still needs a product: the two observatories being compared are two
+<em>rows</em> of <code>observ</code>, and the algebra has no other way to put
+two rows of one relation side by side. Without the numbering,
+<code>country&#8321; = country&#8322;</code> cannot even be written down.</p>
+<p><strong>Six rows, not three.</strong> The product gives ordered pairs, so
+Cerro Alto with Pico Frio and Pico Frio with Cerro Alto are both in the
+answer. If the question had said &ldquo;unordered pairs&rdquo; you would write
+<code>obsId&#8321; &lt; obsId&#8322;</code> instead of
+<code>&ne;</code> and get three. Say which you have done.</p>
+<p><strong>Nord Station and Mount Ridley are alone in their countries</strong>
+and so appear in no pair at all. The inequality is what excludes an
+observatory pairing with itself; without it every observatory appears once
+more, paired with itself, and the answer has nine rows.</p>
+<p><strong>(b) is a universal, and the starting set is the whole
+question.</strong> &ldquo;All of whose instruments were installed before
+2018&rdquo; cannot be tested one instrument at a time, so you cannot write
+<code>&sigma;[installed &lt; 2018]</code> and project: that finds
+observatories with <em>some</em> old instrument, which includes Pico Frio,
+whose polarimeter went in in 2020. Subtract the offenders instead.</p>
+<p><strong><code>Has</code> is why the question says &ldquo;at least one
+instrument&rdquo;.</strong> Had the starting set been
+<code>&Pi;[obsId] observ</code>, Cerro Alto would be in the answer: it has no
+instruments, so none of them was installed in 2018 or later, so the
+subtraction leaves it in. That is logically correct and almost never what is
+wanted, and a sentence saying which reading you took is worth writing.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice B2">Observatory Database.
+Same rules.
+<p>(a) <span class="nb">[4]</span> Which astronomers either direct an
+observatory or have been posted to one in Norway? Give the identifiers.<br>
+(b) <span class="nb">[6]</span> Which astronomers have been posted to an
+observatory that they do not direct? Give the identifiers and email
+addresses.</p></summary>
+<div class="sol">
+<p><strong>(a)</strong></p>
+<pre>&Pi;[astroId] director
+    &cup;
+&Pi;[astroId&#8321;] &sigma;[F] ( posting&#8321; &times; observ&#8322; )
+    where   F  &equiv;  [ obsId&#8321; = obsId&#8322;  &and;  country&#8322; = 'Norway' ]</pre>
+<pre>+---------+
+| astroId |
++---------+
+| AS-001  |
+| AS-002  |
+| AS-003  |
+| AS-007  |
++---------+</pre>
+<p><strong>(b)</strong></p>
+<pre>Posted  &larr;  &Pi;[astroId, obsId] posting
+
+Directs &larr;  &Pi;[astroId, obsId] director
+
+Free    &larr;  Posted  &minus;  Directs
+
+Result  &larr;  &Pi;[astroId&#8321;, email&#8321;] &sigma;[astroId&#8321; = astroId&#8322;] ( astronomer&#8321; &times; Free&#8322; )</pre>
+<pre>+---------+------------------+
+| astroId | email            |
++---------+------------------+
+| AS-002  | l.holm@sky.org   |
+| AS-004  | m.tanaka@sky.org |
+| AS-006  | c.mendes@sky.org |
++---------+------------------+</pre>
+<p><strong>(a) is the one part of the paper where <code>&cup;</code> is the
+answer.</strong> &ldquo;Either&hellip;or&hellip;&rdquo; over two conditions
+that live in <em>different relations</em> cannot be a disjunction inside one
+<code>&sigma;</code>, because no single tuple has both. Two expressions, one
+union, and the two sides must project to the same single column &mdash; which
+is why the answer is identifiers and not names.</p>
+<p><strong>Aisha Haddad is in both halves</strong> &mdash; she directs Nord
+Station and has been posted there &mdash; and appears once, because the union
+of two relations is a set. If your answer has five rows you have written a
+product somewhere.</p>
+<p><strong>(b) subtracts <em>pairs</em>, not identifiers,</strong> and that is
+the whole difficulty. &ldquo;Posted somewhere they do not direct&rdquo; is a
+statement about an astronomer <em>and</em> an observatory together, so the two
+operands of the difference have two columns each. Project down to the
+astronomer only afterwards.</p>
+<p><strong>Notice that <code>director</code>'s columns are the other way
+round.</strong> It is declared <code>(obsId, astroId)</code> and
+<code>posting</code> starts with <code>astroId</code>, so the projection
+<code>&Pi;[astroId, obsId] director</code> is doing real work: it puts the two
+relations into the same shape so that the difference is legal. Write the
+projection list in the order you need and do not assume it matches the
+DDL.</p>
+<p><strong>Priya Raghavan is not in the answer</strong>, although she has been
+posted twice. Both of her postings are to observatories she directs, so both
+of her pairs are subtracted away. An answer that works on identifiers rather
+than pairs loses her the other way round &mdash; it keeps her, because she is
+posted <em>somewhere</em> and she is a director, and the two facts never meet.
+That is the error this question is built to catch.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice B3">Conference Database.
+Same rules.
+<p>(a) <span class="nb">[4]</span> List every pair of distinct researchers who
+have co-authored a paper, giving the two identifiers.<br>
+(b) <span class="nb">[6]</span> Which papers have been submitted at least once
+and never accepted anywhere? Give the titles.</p></summary>
+<div class="sol">
+<p><strong>(a)</strong></p>
+<pre>&Pi;[resId&#8321;, resId&#8322;] &sigma;[F] ( authorship&#8321; &times; authorship&#8322; )
+    where   F  &equiv;  [ paperId&#8321; = paperId&#8322;  &and;  resId&#8321; &ne; resId&#8322; ]</pre>
+<pre>+-------+--------+
+| resId | resId2 |
++-------+--------+
+| RS-01 | RS-03  |
+| RS-01 | RS-05  |
+| RS-02 | RS-06  |
+| RS-03 | RS-01  |
+| RS-03 | RS-04  |
+| RS-04 | RS-03  |
+| RS-05 | RS-01  |
+| RS-06 | RS-02  |
++-------+--------+</pre>
+<p><strong>(b)</strong></p>
+<pre>Sent     &larr;  &Pi;[paperId] submission
+
+Accepted &larr;  &Pi;[paperId] &sigma;[decision = 'accepted'] submission
+
+Result   &larr;  &Pi;[title&#8321;] &sigma;[paperId&#8321; = paperId&#8322;] ( paper&#8321; &times; (Sent &minus; Accepted)&#8322; )</pre>
+<pre>+------------------------------------+
+| title                              |
++------------------------------------+
+| On the Hardness of Schema Matching |
+| Verified Serializability Checking  |
++------------------------------------+</pre>
+<p><strong>(a) is the same self-product as Practice B1(a) on a different
+relation</strong>, and it is worth doing both to see that nothing changes. The
+link is the paper, the inequality keeps a researcher from being her own
+co-author, and the answer is ordered pairs &mdash; eight of them, from four
+collaborations.</p>
+<p><strong><code>authorship</code> contributes no filter.</strong> Both
+operands are the same relation and neither is restricted; the whole expression
+is a link and an inequality. A many-to-many relation used this way is the
+cheapest query on the paper and the one most often over-complicated by
+dragging in <code>paper</code> and <code>researcher</code> as well.</p>
+<p><strong>(b) is a universal dressed as a negation, and the starting set
+matters again.</strong> &ldquo;Never accepted&rdquo; among papers
+<em>that were submitted</em> is <code>Sent &minus; Accepted</code>. Starting
+from <code>&Pi;[paperId] paper</code> instead adds
+<em>Notes on Recursive Query Evaluation</em>, which was never submitted at
+all, and which is never accepted in exactly the way an empty set is.</p>
+<p><strong>Both answers are rejected twice.</strong>
+<em>On the Hardness of Schema Matching</em> went to two venues and was turned
+down at both; <em>Verified Serializability Checking</em> went to one.
+<code>Sent</code> and <code>Accepted</code> are sets of papers, not of
+submissions, so neither multiplicity shows up anywhere in the expression
+&mdash; which is the projection doing its job.</p>
+</div></details>
+
+
+<h2 id="p3"><span class="secnum">F.5</span>Problem 3 &mdash; SQL <span class="nb">[6+6+4 = 16 pts]</span></h2>
+
+<p>Three pieces of SQL, and they are three different questions. Two of them
+retrieve &mdash; one with conditions on single rows, one that groups and
+aggregates &mdash; and the last one changes the database. The vocabulary is
+Lectures 11 and 12 and no more: no set operators, no <code>JOIN</code>
+keyword, <code>IN</code> and <code>NOT IN</code> against a subquery where a
+set is wanted, and <code>!=</code> for inequality.</p>
+
+<div class="box worked"><span class="bt">Reading a sentence into a clause</span>
+<p><strong>&ldquo;For each X&rdquo;</strong> names the <code>GROUP BY</code>,
+and everything in the <code>SELECT</code> list must then be grouped on or
+wrapped in an aggregate. That rule is also how you check your own answer in
+five seconds.</p>
+<p><strong>A test on one row goes in <code>WHERE</code>; a test on a whole
+group goes in <code>HAVING</code>.</strong> Both are usually phrased as
+&ldquo;only&rdquo; or &ldquo;ignore&rdquo;, and a grouped question nearly
+always has one of each. Put a <code>COUNT</code> in the <code>WHERE</code> and
+the server refuses; put a row test in the <code>HAVING</code> and it does not,
+which is worse.</p>
+<p><strong>&ldquo;How many different X&rdquo;</strong> is
+<code>COUNT(DISTINCT x)</code>. Once two or three relations are in the
+<code>FROM</code>, one X with three related rows is three rows of the product,
+and <code>COUNT(*)</code> counts those instead.</p>
+<p><strong>&ldquo;Which have never&hellip;&rdquo;</strong> is
+<code>NOT IN</code> against a subquery that collects the ones that have. Two
+subqueries, one positive and one negative, is a common shape and perfectly
+readable; nesting them is not.</p>
+<p><strong>A range</strong> is <code>BETWEEN a AND b</code>, inclusive at both
+ends, or two comparisons. Reach for a date or string function you are not sure
+of and you will lose time you do not have.</p>
+<p><strong>Parenthesise every disjunction.</strong> <code>AND</code> binds
+tighter than <code>OR</code>, so an unbracketed <code>OR</code> in a
+multi-relation <code>WHERE</code> silently discards the links.</p></div>
+
+<div class="box warn"><span class="bt">The statement that changes the database</span>
+<p>The four-point part is a <code>DELETE</code> or an <code>UPDATE</code>, and
+it comes in two kinds.</p>
+<p><strong>A conditional change</strong> &mdash; every row satisfying some
+test &mdash; is one statement, and the only thing to get right is the test.
+Watch the boundary: &ldquo;fewer than 20&rdquo; is <code>&lt; 20</code> and
+&ldquo;20 or fewer&rdquo; is <code>&lt;= 20</code>, and the data will have a
+row sitting exactly on it.</p>
+<p><strong>A change that removes an entity</strong> is several statements, and
+they must run in an order that never leaves a foreign key pointing at nothing:
+the table nothing references goes first, the one everything references goes
+last. Work <em>up</em> the arrows of the schema page. A row that references
+the doomed entity only indirectly still has to go, and that is the step people
+miss.</p></div>
+
+<details class="prob"><summary data-label="Practice C1">Observatory Database.
+Write SQL for each; no set operators and no <code>JOIN</code> keyword.
+<p>(a) <span class="nb">[6]</span> Which astronomers have been posted in Chile
+and never anywhere else? Give the identifier and email address.<br>
+(b) <span class="nb">[6]</span> For each kind of instrument that is installed
+at more than one observatory, give the kind, how many observatories have one,
+and the year the earliest of them was installed. Put the oldest first.<br>
+(c) <span class="nb">[4]</span> Every allocation of fewer than 20 nights has
+been cancelled. Remove them.</p></summary>
+<div class="sol">
+<p><strong>(a)</strong></p>
+<pre>SELECT a.astroId, a.email
+  FROM astronomer a
+ WHERE a.astroId IN     ( SELECT p.astroId
+                            FROM posting p, observ o
+                           WHERE p.obsId = o.obsId AND o.country =  'Chile' )
+   AND a.astroId NOT IN ( SELECT p.astroId
+                            FROM posting p, observ o
+                           WHERE p.obsId = o.obsId AND o.country != 'Chile' );</pre>
+<pre>+---------+------------------+
+| astroId | email            |
++---------+------------------+
+| AS-001  | n.okafor@sky.org |
+| AS-004  | m.tanaka@sky.org |
++---------+------------------+</pre>
+<p><strong>(b)</strong></p>
+<pre>SELECT i.kind, COUNT(DISTINCT i.obsId), MIN(i.installed)
+  FROM instrument i
+ GROUP BY i.kind
+HAVING COUNT(DISTINCT i.obsId) &gt; 1
+ ORDER BY MIN(i.installed);</pre>
+<pre>+-------------------+-----+----------+
+| kind              | obs | earliest |
++-------------------+-----+----------+
+| wide-field camera |   2 |     2011 |
+| spectrograph      |   2 |     2014 |
++-------------------+-----+----------+</pre>
+<p><strong>(c)</strong></p>
+<pre>DELETE FROM allocation WHERE nights &lt; 20;</pre>
+<p>Five rows go.</p>
+<p><strong>(a) is two subqueries over the same two relations and they differ
+in one character.</strong> That is the shape to recognise: &ldquo;X and never
+Y&rdquo; is a positive <code>IN</code> and a negative <code>NOT IN</code>, not
+a single query with two conditions. Writing
+<code>o.country = 'Chile' AND o.country != 'Chile'</code> inside one
+<code>WHERE</code> returns nothing, which at least fails loudly; writing
+<code>o.country != 'Chile'</code> alone returns the astronomers posted
+<em>somewhere</em> else, which does not.</p>
+<p><strong>Lars Holm is the row the question is aimed at.</strong> He is
+posted twice at Cerro Alto, in Chile, and once at Nord Station, in Norway. The
+positive subquery finds him; the negative one removes him. An answer with
+three rows has lost the second half.</p>
+<p><strong>(b) is a single relation and still needs
+<code>DISTINCT</code>.</strong> Here it happens not to change the numbers
+&mdash; no observatory has two instruments of one kind &mdash; but the
+question says &ldquo;how many observatories&rdquo;, and
+<code>COUNT(*)</code> answers &ldquo;how many instruments&rdquo;. Write what
+was asked; on the exam's data the two will differ.</p>
+<p><strong>The <code>HAVING</code> drops three kinds.</strong> Polarimeter,
+infrared camera and radio receiver are each installed in one place. Nothing in
+the <code>WHERE</code> could have done that: the test is on the size of a
+group, which does not exist until the grouping has happened.</p>
+<p><strong><code>ORDER BY MIN(i.installed)</code> with no
+<code>DESC</code></strong> &mdash; &ldquo;oldest first&rdquo; is ascending.
+Repeat the aggregate in the <code>ORDER BY</code>, or name it with
+<code>AS</code> in the select list and order by that name.</p>
+<p><strong>(c) is one statement and the whole question is the comparison.</strong>
+Nothing references <code>allocation</code>, so no ordering is needed and no
+other table is touched. &ldquo;Fewer than 20&rdquo; is <code>&lt; 20</code>:
+the allocations of 18, 12, 18, 15 and 14 nights go, and the one of exactly 20
+&mdash; had there been one &mdash; would stay. Check the data for a row on the
+boundary before you decide between <code>&lt;</code> and
+<code>&lt;=</code>.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice C2">Observatory Database.
+Same rules.
+<p>(a) <span class="nb">[6]</span> Which observatories have a camera &mdash; an
+instrument whose kind ends in the word <code>camera</code> &mdash; installed
+in the years 2015 to 2021? Give the identifier, name and altitude.<br>
+(b) <span class="nb">[6]</span> Counting only the time allocated in Chile, and
+only programmes with 30 nights or more there, give each programme's title, its
+total nights and its cost per night, dearest first.<br>
+(c) <span class="nb">[4]</span> Pico Frio has closed. Remove every trace of
+it, in an order the server will accept.</p></summary>
+<div class="sol">
+<p><strong>(a)</strong></p>
+<pre>SELECT o.obsId, o.name, o.altitude
+  FROM observ o, instrument i
+ WHERE o.obsId = i.obsId
+   AND i.kind LIKE '%camera'
+   AND i.installed BETWEEN 2015 AND 2021;</pre>
+<pre>+-------+--------------+----------+
+| obsId | name         | altitude |
++-------+--------------+----------+
+| OB-03 | Pico Frio    |     3410 |
+| OB-05 | Nord Station |     NULL |
++-------+--------------+----------+</pre>
+<p><strong>(b)</strong></p>
+<pre>SELECT p.title, SUM(a.nights), SUM(a.cost) / SUM(a.nights)
+  FROM program p, allocation a, observ o
+ WHERE p.progId = a.progId
+   AND a.obsId = o.obsId
+   AND o.country = 'Chile'
+ GROUP BY p.progId, p.title
+HAVING SUM(a.nights) &gt;= 30
+ ORDER BY SUM(a.cost) / SUM(a.nights) DESC;</pre>
+<pre>+---------------------------------------+--------+------------+
+| title                                 | nights | perNight   |
++---------------------------------------+--------+------------+
+| Deep Field Survey of the Southern Sky |     40 | 10000.0000 |
+| Polarimetry of Young Stellar Objects  |     48 |  8750.0000 |
++---------------------------------------+--------+------------+</pre>
+<p><strong>(c)</strong></p>
+<pre>DELETE FROM allocation WHERE obsId = 'OB-03';
+DELETE FROM instrument WHERE obsId = 'OB-03';
+DELETE FROM director   WHERE obsId = 'OB-03';
+DELETE FROM posting    WHERE obsId = 'OB-03';
+DELETE FROM observ     WHERE obsId = 'OB-03';</pre>
+<p>Four rows, two, one, two and one, in that order.</p>
+<p><strong><code>LIKE '%camera'</code> has no trailing <code>%</code></strong>,
+because the question says the kind <em>ends</em> in the word. Add one and
+nothing changes on this data; leave the leading one out and
+<code>'wide-field camera'</code> stops matching. Say out loud which end you
+are anchoring before you type the pattern.</p>
+<p><strong>Nord Station comes back with a null altitude</strong>, and that is
+correct: the question asks for the altitude, not for observatories above some
+height. Had it asked for a comparison &mdash; above 2000 metres, say &mdash;
+Nord Station would vanish, because a comparison with null is neither true nor
+false, and a row that is not true is not returned. Keep that distinction in
+view whenever a nullable column appears in a <code>WHERE</code>.</p>
+<p><strong>Mount Ridley's camera went in in 2011</strong> and is excluded by
+the range. Without the <code>BETWEEN</code> the answer has three rows.</p>
+<p><strong>(b) computes a column rather than reporting one.</strong>
+<code>SUM(a.cost) / SUM(a.nights)</code> is the cost per night over the whole
+group, which is not the same as <code>AVG(a.cost / a.nights)</code> &mdash;
+the average of the per-allocation rates, which weights a 12-night allocation
+as heavily as a 40-night one. The question says cost per night for the
+programme, so divide the totals.</p>
+<p><strong>Two filters, two clauses, and both bite.</strong> The country test
+is on one row of the product and goes in the <code>WHERE</code>; it removes
+the Mount Ridley and Nord Station allocations entirely and changes every total.
+The 30-night test is on a group and goes in the <code>HAVING</code>; it drops
+<em>Transit Timing</em> (12 nights in Chile) and <em>Infrared Census</em> (15).
+Swap them and the query is either rejected or quietly wrong.</p>
+<p><strong>(c) is five statements and the first is the one that is
+missed.</strong> <code>allocation</code> has no foreign key to
+<code>observ</code> at all &mdash; it reaches the observatory through
+<code>instrument</code> &mdash; so a student working from the foreign-key list
+deletes <code>instrument</code> first and the server refuses. Deleting
+<code>observ</code> first fails for a more obvious reason:</p>
+<pre>ERROR 1451 (23000): Cannot delete or update a parent row: a foreign key
+constraint fails (`observatory`.`director`, CONSTRAINT `director_ibfk_1`
+FOREIGN KEY (`obsId`) REFERENCES `observ` (`obsId`))</pre>
+<p>Note what stays: the programmes that lost allocations, and the astronomers
+who lost a posting. They are not data about the observatory.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice C3">Conference Database.
+Same rules.
+<p>(a) <span class="nb">[6]</span> Which researchers have co-authored a paper
+longer than 15 pages, and have never had anything submitted to an edition held
+in Chile? Give the identifier and country.<br>
+(b) <span class="nb">[6]</span> For each area of research with two or more
+papers that have been submitted at least once, give the area, how many such
+papers there are, and the best score any of them received. Best score
+first.<br>
+(c) <span class="nb">[4]</span> The papers that have never been submitted
+anywhere are to be cleared out, along with their authorship records. Write the
+statements.</p></summary>
+<div class="sol">
+<p><strong>(a)</strong></p>
+<pre>SELECT DISTINCT r.resId, r.country
+  FROM researcher r, authorship a, paper p
+ WHERE r.resId = a.resId
+   AND a.paperId = p.paperId
+   AND p.pages &gt; 15
+   AND r.resId NOT IN ( SELECT a2.resId
+                          FROM authorship a2, submission s, edition e
+                         WHERE a2.paperId = s.paperId
+                           AND s.venueId = e.venueId
+                           AND s.year = e.year
+                           AND e.country = 'Chile' );</pre>
+<pre>+-------+---------+
+| resId | country |
++-------+---------+
+| RS-01 | Germany |
+| RS-05 | Germany |
++-------+---------+</pre>
+<p><strong>(b)</strong></p>
+<pre>SELECT p.area, COUNT(DISTINCT p.paperId), MAX(s.score)
+  FROM paper p, submission s
+ WHERE p.paperId = s.paperId
+ GROUP BY p.area
+HAVING COUNT(DISTINCT p.paperId) &gt;= 2
+ ORDER BY MAX(s.score) DESC;</pre>
+<pre>+-------------+--------+------+
+| area        | papers | best |
++-------------+--------+------+
+| databases   |      2 |   10 |
+| concurrency |      2 |    9 |
+| indexing    |      2 |    8 |
++-------------+--------+------+</pre>
+<p><strong>(c)</strong></p>
+<pre>DELETE FROM authorship WHERE paperId NOT IN ( SELECT paperId FROM submission );
+DELETE FROM paper      WHERE paperId NOT IN ( SELECT paperId FROM submission );</pre>
+<p>One authorship row and one paper go &mdash;
+<em>Notes on Recursive Query Evaluation</em>.</p>
+<p><strong>(a) reaches an edition through two columns.</strong> The subquery
+links <code>submission</code> to <code>edition</code> on
+<code>venueId</code> <em>and</em> <code>year</code>. Link on
+<code>year</code> alone and the subquery picks up every 2026 submission
+anywhere &mdash; there are three editions in that year &mdash; and the
+<code>NOT IN</code> then removes researchers it should have left. The answer
+shrinks to nothing, which at least looks wrong; on the exam's data it will
+shrink to something plausible.</p>
+<p><strong><code>DISTINCT</code> in the outer query is not
+decoration.</strong> <code>RS-03</code> co-authored two papers over 15 pages
+and would come back twice, and <code>RS-01</code> likewise, if either had
+survived the <code>NOT IN</code>. Any select list that drops part of a key
+needs it.</p>
+<p><strong>(b) is where <code>COUNT(DISTINCT)</code> changes which rows come
+back, not just the numbers in them.</strong> Four papers were submitted more
+than once, so the grouped rows of the product outnumber the papers. With
+<code>COUNT(*)</code> in both places the answer is</p>
+<pre>+-------------+---+------+
+| area        | n | best |
++-------------+---+------+
+| databases   | 3 |   10 |
+| concurrency | 2 |    9 |
+| indexing    | 4 |    8 |
+| theory      | 2 |    4 |
++-------------+---+------+</pre>
+<p>&mdash; three wrong counts and a fourth area that should not be there at
+all. <em>Theory</em> has one submitted paper, <em>On the Hardness of Schema
+Matching</em>, which was rejected twice; <code>COUNT(*)</code> sees two rows
+and admits it.</p>
+<p><strong><code>MAX</code> survives the duplication and
+<code>SUM</code> would not.</strong> Had the question asked for the total
+number of pages, the papers submitted twice would have been counted twice and
+the query would need a different shape altogether. When a grouped query sits on
+top of a one-to-many link, check each aggregate separately for whether
+repetition changes it.</p>
+<p><strong>(c) is two statements and they must be in this order.</strong>
+<code>authorship</code> references <code>paper</code>, so the child goes
+first; the other way round the server refuses. Both subqueries read
+<code>submission</code>, which neither statement touches, so the second sees
+the same set as the first.</p>
+</div></details>
+
+
+<h2 id="p4"><span class="secnum">F.6</span>Problem 4 &mdash; Datalog <span class="nb">[8 pts]</span></h2>
+
+<p>One query, as a set of rules, and the rules must be <strong>safe</strong>.
+Eight points for three or four lines &mdash; and a rule set that computes the
+right answer unsafely is not a correct answer, which is why safety is worth
+checking before anything else.</p>
+
+<p>There is no aggregation in the Datalog of Lecture 17 and no recursion, so
+the whole language is: atoms over the stored relations, comparisons,
+underscores for what you do not need, auxiliary predicates with names of your
+own, several rules sharing one head, and <code>not</code>. The three problems
+below use three different combinations of those, because the shape of the
+answer is the thing that varies from paper to paper.</p>
+
+<div class="box worked"><span class="bt">Four shapes, in the order of difficulty</span>
+<p><strong>A chain.</strong> One rule, a few atoms linked by shared variables,
+perhaps a comparison. Nothing else. Watch the links: a composite key must be
+matched on both of its columns, and in Datalog that means <em>the same two
+variable names</em> appearing in both atoms.</p>
+<p><strong>Two of a kind.</strong> Mention a relation twice with different
+variables and add <code>x&#8321; != x&#8322;</code>. Leave the inequality out
+and every row matches itself.</p>
+<p><strong>A union.</strong> &ldquo;Either&hellip;or&hellip;&rdquo; is
+<strong>two rules with the same head</strong>, each adding rows to the same
+answer. There is no <code>or</code> in a body; if you find yourself wanting
+one, you want a second rule.</p>
+<p><strong>A negation.</strong> Never written where it stands &mdash; give the
+condition a name in a rule of its own and negate the name:</p>
+<pre>Bad(x)      &larr;  &hellip; whatever makes x bad &hellip;
+Result(&hellip;)  &larr;  base(x, &hellip;) and not Bad(x)</pre></div>
+
+<div class="box warn"><span class="bt">Safety, in one sentence and two traps</span>
+<p><strong>A rule is safe when every variable in its head, and every variable
+inside a <code>not</code>, also occurs in a positive atom of the same
+body.</strong> Underscores cost nothing; it is named variables that must be
+anchored.</p>
+<p><strong>The negated atom may carry more than one variable</strong>, and
+then <em>every</em> one of them must be bound.
+<code>not Bad(x, y)</code> is safe only if some positive atom in the same body
+supplies <code>y</code> as well as <code>x</code> &mdash; which usually means
+the rule is a difference between two relations of the same arity. This is the
+case worth rehearsing, because the instinct is to bind only the variable you
+are projecting.</p>
+<p><strong>A predicate with two variables cannot be negated against a base
+relation with one.</strong> If the thing you want to say &ldquo;no&rdquo;
+about is a pair and the answer is about one of its halves, you need a third
+rule in between that projects the pair down &mdash; which is why some answers
+need three rules where two look like enough.</p></div>
+
+<details class="prob"><summary data-label="Practice D1">Observatory Database.
+Give a set of safe datalog rules for this query.
+<p>Which programmes have been allocated time on an instrument that was
+installed before 2015? Give their titles and topics.</p></summary>
+<div class="sol">
+<pre>Result(t, k)  &larr;  allocation(p, o, i, _, _) and
+                  instrument(o, i, _, y) and y &lt; 2015 and
+                  program(p, t, k, _)</pre>
+<pre>Result  =  Deep Field Survey of the Southern Sky           cosmology
+           Transit Timing of Warm Neptunes                 exoplanets
+           Wide-Field Monitoring of the Magellanic Clouds  variable stars</pre>
+<p><strong>One rule, no negation, no auxiliary predicate &mdash; and the whole
+difficulty is in two variable names.</strong> <code>allocation</code> reaches
+<code>instrument</code> through the pair <code>(o, i)</code>, and in Datalog a
+link is made by <em>reusing a variable</em>, so both <code>o</code> and
+<code>i</code> must appear in both atoms. Write
+<code>instrument(o&#8322;, i, _, y)</code> with a fresh <code>o&#8322;</code>
+and the two atoms are no longer linked on the observatory at all.</p>
+<p>That slip returns five programmes instead of three: every allocation of a
+<code>CAM-1</code> anywhere matches the 2011 <code>CAM-1</code> at Mount
+Ridley. It is the same half-a-composite-key error as in the algebra and the
+SQL, and in Datalog it hides better, because nothing in the rule looks
+wrong.</p>
+<p><strong>The comparison is a condition, not an atom.</strong>
+<code>y &lt; 2015</code> binds nothing; <code>y</code> is bound by
+<code>instrument</code>, and the comparison then filters. A rule whose only
+source for a variable is a comparison is unsafe, which is the same rule as
+for <code>not</code> wearing different clothes.</p>
+<p><strong>Three underscores, and each one is a decision.</strong> The
+allocation's nights and cost, the instrument's kind, and the programme's
+budget play no part, so they get underscores rather than names. Every name you
+introduce is a name you could accidentally reuse, and reusing one across two
+atoms silently adds a link that the question never asked for.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice D2">Observatory Database.
+Give a set of safe datalog rules for this query.
+<p>Call a country <em>represented</em> if an observatory stands there, or an
+astronomer comes from there, or both. Which countries are represented on one
+side only &mdash; that is, those with an observatory but no astronomer,
+together with those with an astronomer but no observatory?</p></summary>
+<div class="sol">
+<pre>HasObs(c)    &larr;  observ(_, _, c, _)
+
+HasAstro(c)  &larr;  astronomer(_, _, c, _, _)
+
+Result(c)    &larr;  HasObs(c)   and not HasAstro(c)
+Result(c)    &larr;  HasAstro(c) and not HasObs(c)</pre>
+<p><strong>What each predicate holds:</strong></p>
+<pre>HasObs    =  Chile, Australia, Norway
+
+HasAstro  =  Nigeria, Norway, India, Japan, Sweden, Brazil, Morocco
+
+Result    =  Chile, Australia,
+             Nigeria, India, Japan, Sweden, Brazil, Morocco</pre>
+<p><strong>Two rules, one head.</strong> That is the only way to write
+&ldquo;or&rdquo; &mdash; there is no disjunction inside a body, and the two
+halves of this question cannot be one rule because they use different
+relations positively. Each rule contributes rows and the answer is their
+union, with duplicates collapsing as in any set.</p>
+<p><strong>The answer is a symmetric difference, and Norway is what it
+leaves out.</strong> Nord Station stands in Norway and Lars Holm comes from
+Norway, so Norway is in both auxiliary predicates and is excluded by both
+rules. Every other country in the database is on exactly one side. If your
+answer has nine entries you have written a union of the two auxiliary
+predicates and forgotten the negations; if it has none, you have written
+<code>HasObs(c) and not HasObs(c)</code> somewhere.</p>
+<p><strong>Both rules are safe, and for the same reason.</strong> In the
+first, <code>c</code> is bound by <code>HasObs</code> before
+<code>not HasAstro(c)</code> is reached; in the second the roles swap. Neither
+could be written against the base relations directly &mdash;
+<code>not astronomer(_, _, c, _, _)</code> has four unbound positions and is
+not a legal atom to negate.</p>
+<p><strong>Why two auxiliary predicates and not one.</strong> They do two
+different jobs here: each is negated in one rule and used positively in the
+other. That symmetry is what makes the rule set four lines rather than six,
+and it is worth pointing out in the answer &mdash; a marker reading quickly
+will want to see that you noticed.</p>
+<p><strong>The projection is doing the work in both of them.</strong>
+<code>observ</code> has four columns and <code>HasObs</code> has one: the
+underscores throw away the identifier, the name and the altitude, which is
+what turns a relation of observatories into a set of countries. Keep the
+identifier by mistake and <code>HasObs</code> becomes pairs,
+<code>not HasObs(c)</code> no longer type-checks, and the rule set collapses.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice D3">Conference Database.
+Give a set of safe datalog rules for this query.
+<p>Which researchers have had a paper submitted to a venue at which they have
+never had a paper accepted? Give their identifiers.</p></summary>
+<div class="sol">
+<pre>Sent(r, v)      &larr;  authorship(p, r, _) and submission(p, v, _, _, _)
+
+Accepted(r, v)  &larr;  authorship(p, r, _) and
+                    submission(p, v, _, d, _) and d = 'accepted'
+
+Result(r)       &larr;  Sent(r, v) and not Accepted(r, v)</pre>
+<p><strong>What each predicate holds:</strong></p>
+<pre>Sent      =  (RS-01, VLDC)  (RS-03, VLDC)  (RS-04, VLDC)  (RS-05, VLDC)
+             (RS-02, PACS)  (RS-03, PACS)  (RS-04, PACS)  (RS-05, PACS)
+             (RS-06, PACS)  (RS-05, ISIR)
+
+Accepted  =  (RS-01, VLDC)  (RS-03, VLDC)  (RS-05, VLDC)
+             (RS-02, PACS)  (RS-05, PACS)  (RS-05, ISIR)
+
+Result    =  RS-03, RS-04, RS-06</pre>
+<p><strong>The negated atom has two variables and both are bound.</strong>
+<code>not Accepted(r, v)</code> is safe because <code>Sent(r, v)</code> stands
+positively in the same body and supplies both. This is the case the safety
+rule is really about, and a two-rule answer gets it wrong: write
+<code>Result(r) &larr; authorship(p, r, _) and not Accepted(r, v)</code> and
+<code>v</code> is bound by nothing at all.</p>
+<p><strong>The query is a difference of two binary relations,</strong> and
+reading it that way makes the rule set obvious. <code>Sent</code> is the pairs
+that exist, <code>Accepted</code> is the pairs that went well, and
+<code>Result</code> is the projection of what is left. Both auxiliary
+predicates go through <code>authorship</code>, because a submission belongs to
+a paper and the question is about people.</p>
+<p><strong>Compare the shapes of the three problems in this section.</strong>
+D1 is one rule and no predicate of its own; D2 has two predicates and two
+rules sharing a head; this one has two predicates and a single rule, and is
+the hardest of the three because what is negated is a pair. If the paper hands
+you a query you cannot see the shape of, work out first whether the answer is
+a set of things or a set of pairs of things &mdash; that decides the arity of
+every predicate you will need.</p>
+<p><strong><code>RS-03</code> is in the answer and has two accepted
+papers.</strong> She is accepted at the Very Large Data Conference and
+submitted to Parallel and Concurrent Systems, where she is not, so the pair
+<code>(RS-03, PACS)</code> survives the difference. A rule set written about
+researchers rather than pairs loses her, and that is the point: &ldquo;never
+accepted <em>there</em>&rdquo; is not &ldquo;never accepted&rdquo;.</p>
+<p><strong><code>RS-04</code> has never been accepted anywhere</strong>, so
+she appears for both her venues and the projection folds them into one row.
+<code>RS-06</code> is the simplest case: one paper, one venue, rejected.
+Three answers and three different reasons.</p>
+</div></details>
+
+
+<h2 id="p5"><span class="secnum">F.7</span>Problem 5 &mdash; sorting and searching <span class="nb">[8+8 = 16 pts]</span></h2>
+
+<p>Two queries, printed as SQL. For each: say which algorithm the engine would
+use and why, and estimate the worst-case time &mdash; <strong>with the
+analysis shown in powers of two</strong>. A calculator is allowed and you will
+want it for the last step, but the working above that step is what is being
+marked, and it has to be exponents.</p>
+
+<div class="box warn"><span class="bt">What the marker is looking at</span>
+<p><strong>The derivation is the answer; the number is a footnote.</strong>
+A reply that reads &ldquo;about 9 hours&rdquo; and nothing else earns almost
+nothing, even though 9 hours is right. A reply that writes</p>
+<pre>&#8467; = 2&#8311; B,  T = 2&#179;&#185;,  b = 2&#185;&#8308; B,  t&#8203;<sub>b</sub> = 2&#8315;&#8313; s
+B<sub>F</sub> = T&#8467;/b = 2&#179;&#185;&#8314;&#8311;&#8315;&#185;&#8308; = 2&#178;&#8308; blocks
+t = B<sub>F</sub> &middot; t&#8203;<sub>b</sub> = 2&#178;&#8308; &middot; 2&#8315;&#8313; = 2&#185;&#8309; s</pre>
+<p>and then stops, having run out of time before converting
+<code>2<sup>15</sup></code> into hours, earns nearly all of it. The exponents
+are the reasoning; the hours are arithmetic a calculator does.</p>
+<p><strong>So every quantity goes down as <code>2<sup>k</sup></code> on the
+first line</strong> &mdash; record length, number of records, block size,
+access time, memory &mdash; and every line after that adds and subtracts
+exponents. Do not key ten-digit numbers into a calculator and write down what
+comes out: it is slower, there is nothing on the page for a marker to follow,
+and a slip of one digit is invisible where a slip of one exponent is
+obvious.</p>
+<p><strong>Use the calculator at the end, and show that step too.</strong>
+<code>2<sup>15</sup> s = 32768 s &asymp; 9.1 hours</code> is one line and it is
+worth writing: it shows you know what the exponent means. Round freely
+&mdash; &ldquo;about 9 hours&rdquo;, &ldquo;roughly 10 ms&rdquo; &mdash; the
+question says <em>estimate</em>.</p></div>
+
+<div class="box worked"><span class="bt">Six lines, before you read the query</span>
+<p>Write these down first, once, in powers of two, and use them for both
+parts:</p>
+<pre>&#8467;   =  the sum of the field widths        round up to a power of 2
+T   =  the stated maximum size            as a power of 2
+b   =  the block size                     as a power of 2
+t&#8203;<sub>b</sub>  =  the block access time             as a power of 2
+
+B<sub>F</sub>  =  T&#8467; / b                             the file, in blocks
+M   =  core memory / b                    memory, in blocks</pre>
+<p>Every answer is then one of four lines:</p>
+<pre>read it all               B<sub>F</sub> &middot; t&#8203;<sub>b</sub>              a scan, or a sorted file read in order
+
+binary search             (lg B<sub>F</sub> + 1) &middot; t&#8203;<sub>b</sub>     only on the field the file is sorted by
+
+multiway merge sort       2 &middot; R &middot; B<sub>F</sub> &middot; t&#8203;<sub>b</sub>       R = &#8968; lg B<sub>F</sub> / lg M &#8969;
+
+B-tree lookup             (h + 1) &middot; t&#8203;<sub>b</sub>         h = &#8968; lg B&#8305; / lg &Delta;<sub>min</sub> &#8969;</pre>
+<p>and the B-tree line needs four more, from &sect;12.4:
+<code>&#8467;&#8305;</code> is the index field plus a block pointer, rounded up;
+<code>T&#8305;</code> is <code>B<sub>F</sub></code> for a primary index and
+<code>T<sub>F</sub></code> for a secondary one;
+<code>B&#8305; = T&#8305;&#8467;&#8305;/b</code>; and
+<code>&Delta;<sub>max</sub> = b/&#8467;&#8305;</code> with
+<code>&Delta;<sub>min</sub> = &Delta;<sub>max</sub>/2</code>.</p></div>
+
+<div class="box warn"><span class="bt">Three decisions, each worth more than the arithmetic</span>
+<p><strong>Is the file ordered on the field in question?</strong> Only on its
+primary key, unless the paper says otherwise. If it is, an
+<code>ORDER BY</code> on that field costs one pass and an equality on it is a
+binary search. If it is not, the <code>ORDER BY</code> is a sort and the
+equality is a scan &mdash; unless there is an index.</p>
+<p><strong>Is there an index, and is it primary or secondary?</strong>
+Primary means one index record per data <em>block</em>, so the index is tiny.
+Secondary means one per data <em>record</em>, so it is large &mdash; often
+half the size of the file &mdash; and it is still worth building, because it
+is the only thing standing between you and a scan.</p>
+<p><strong>How many rows come back?</strong> A unique index delivers one
+pointer and one extra block access. Without uniqueness you must add the cost
+of fetching however many rows match, and the question will have told you how
+many.</p>
+<p><strong>The <code>+ 1</code> means two different things.</strong> In the
+B-tree line it is the data block, because the descent yields a pointer. In the
+binary search it is the final block that the halving has narrowed down to. Say
+which you mean.</p></div>
+
+<details class="prob"><summary data-label="Practice E1">Observatory Database,
+with the parameters of &sect;F.2. For each query, name the algorithm and
+estimate the worst-case time, with the analysis in powers of two.
+<pre>(a)   SELECT *
+        FROM astronomer
+       WHERE country = 'Chile';
+
+(b)   SELECT *
+        FROM astronomer
+       WHERE email = 'i.falk@sky.org';</pre></summary>
+<div class="sol">
+<p><strong>The six lines:</strong></p>
+<pre>&#8467;   =  16 + 32 + 16 + 8 + 8  =  80  &le;  128  =  2&#8311; B
+T   =  2 billion  &asymp;  2&#179;&#185; records
+b   =  16 KB  =  2&#185;&#8308; B                   t&#8203;<sub>b</sub>  =  1/512  =  2&#8315;&#8313; s
+
+B<sub>F</sub>  =  T&#8467; / b  =  2&#179;&#185;&#8314;&#8311;&#8315;&#185;&#8308;  =  2&#178;&#8308; blocks
+M   =  32 GB / b  =  2&#179;&#8309;&#8315;&#185;&#8308;  =  2&#178;&#185; blocks</pre>
+<p><strong>(a) A full scan of the file.</strong> There is no index on
+<code>country</code>, and the file is ordered on <code>astroId</code>, so the
+countries are in no order and there is nothing to bisect. Every block must be
+read &mdash; and all of them, not just until a match is found, because matches
+may lie anywhere:</p>
+<pre>t  =  B<sub>F</sub> &middot; t&#8203;<sub>b</sub>  =  2&#178;&#8308; &middot; 2&#8315;&#8313;  =  2&#185;&#8309; s  &asymp;  9 hours</pre>
+<p><strong>(b) A lookup in the secondary B-tree index on
+<code>email</code>,</strong> which the schema declares unique. An index record
+is the field plus a block pointer, and the pointer must address
+<code>2<sup>24</sup></code> blocks &mdash; 24 bits, so 4 bytes is more than
+enough:</p>
+<pre>&#8467;&#8305;    =  32 + 4  =  36  &le;  64  =  2&#8310; B
+T&#8305;    =  T<sub>F</sub>  =  2&#179;&#185;                  secondary: one index record per row
+B&#8305;    =  T&#8305;&#8467;&#8305; / b  =  2&#179;&#185;&#8314;&#8310;&#8315;&#185;&#8308;  =  2&#178;&#179; blocks
+
+&Delta;<sub>max</sub>  =  b / &#8467;&#8305;  =  2&#185;&#8308; / 2&#8310;  =  2&#8312;        &Delta;<sub>min</sub>  =  2&#8311;
+h     =  &#8968; lg B&#8305; / lg &Delta;<sub>min</sub> &#8969;  =  &#8968; 23 / 7 &#8969;  =  4
+
+t     =  (h + 1) &middot; t&#8203;<sub>b</sub>  =  5 &middot; 2&#8315;&#8313;  &asymp;  10 ms</pre>
+<p><strong>Nine hours against ten milliseconds, on the same file, for two
+queries of the same shape.</strong> Both are equalities on a single
+non-ordering field; one of those fields has an index and the other does not,
+and that is a factor of three million. If you say nothing else in this
+problem, say that.</p>
+<p><strong>(a) is a scan and not a binary search, and the reason is one
+word.</strong> The file is sorted &mdash; on <code>astroId</code>. Sorted on
+the wrong field is the same as unsorted for this query. Students who write
+<code>(lg B<sub>F</sub> + 1)</code> here have read &ldquo;the file is ordered&rdquo;
+and stopped.</p>
+<p><strong>A secondary index is enormous and still pays.</strong>
+<code>B&#8305; = 2<sup>23</sup></code> is half the data file, because there is
+one index record per row and an index record is half the length of a data
+record. It buys a four-level descent instead of sixteen million block reads.
+Compare the primary index of Practice E3, which is two hundred and fifty-six
+times smaller and saves far less.</p>
+<p><strong>Had <code>email</code> not been unique</strong>, the index would
+still find the first matching pointer in four accesses, and the answer would
+have to add one block access per further match. The question would then tell
+you how many to expect; here it is one, by declaration.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice E2">Conference Database,
+with the parameters of &sect;F.2. Same instructions.
+<pre>(a)   SELECT *
+        FROM researcher
+       ORDER BY hIndex DESC;
+
+(b)   SELECT *
+        FROM researcher
+       WHERE resId = 'RS-00417';</pre></summary>
+<div class="sol">
+<p><strong>The six lines:</strong></p>
+<pre>&#8467;   =  12 + 24 + 24 + 8 + 8  =  76  &le;  128  =  2&#8311; B
+T   =  512 million  =  2&#178;&#8313; records
+b   =  8 KB  =  2&#185;&#179; B                    t&#8203;<sub>b</sub>  =  1/1024  =  2&#8315;&#185;&#8304; s
+
+B<sub>F</sub>  =  T&#8467; / b  =  2&#178;&#8313;&#8314;&#8311;&#8315;&#185;&#179;  =  2&#178;&#179; blocks
+M   =  128 GB / b  =  2&#179;&#8311;&#8315;&#185;&#179;  =  2&#178;&#8308; blocks</pre>
+<p><strong>(a) A sort &mdash; and a one-round one.</strong> There is no order
+on <code>hIndex</code> and no index, so the engine must sort. But the file is
+<code>2<sup>23</sup></code> blocks and memory holds
+<code>2<sup>24</sup></code>, so the whole file fits:</p>
+<pre>R  =  &#8968; lg B<sub>F</sub> / lg M &#8969;  =  &#8968; 23 / 24 &#8969;  =  1 round
+
+t  =  2 &middot; R &middot; B<sub>F</sub> &middot; t&#8203;<sub>b</sub>  =  2 &middot; 1 &middot; 2&#178;&#179; &middot; 2&#8315;&#185;&#8304;  =  2&#185;&#8308; s  &asymp;  4.6 hours</pre>
+<p><strong>(b) A binary search on the ordering field.</strong>
+<code>resId</code> is the primary key, the file is stored in order of it, and
+the schema declares no index on it. The engine reads the middle block,
+compares, halves, and repeats:</p>
+<pre>t  =  (lg B<sub>F</sub> + 1) &middot; t&#8203;<sub>b</sub>  =  24 &middot; 2&#8315;&#185;&#8304;  &asymp;  23 ms</pre>
+<p><strong><code>R = 1</code> is worth recognising, because at one round it is
+not a merge sort at all.</strong> Read the file into memory, sort it there,
+write it out: one read and one write, which is where the leading 2 comes from
+and why the answer is exactly twice what a plain scan of this file would cost.
+Say <code>B<sub>F</sub> &le; M</code> in words as well as in the formula.</p>
+<p><strong>The ceiling is load-bearing in
+<code>&#8968;23/24&#8969;</code>.</strong> The ratio is less than one and the
+number of rounds is still one; a sort never costs zero rounds. Divide and
+round to the nearest integer and you will write down zero seconds.</p>
+<p><strong>(b) is six orders of magnitude cheaper than (a) and uses no
+index.</strong> That is the comparison to take away: an index is not the only
+thing that makes a lookup fast &mdash; being asked about the field the file is
+already sorted by is just as good, and costs nothing to maintain. Compare
+Practice E1(a), an equality that had neither and had to read everything.</p>
+<p><strong>The unique index on <code>orcid</code> is irrelevant to both
+parts,</strong> and noticing that it is irrelevant is part of reading the
+schema. Marks go for saying <em>why</em> the chosen algorithm is the adequate
+one, and &ldquo;no index on this field, and the file is not ordered by
+it&rdquo; is the whole reason in part (a).</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice E3">Observatory Database,
+with the same parameters as Practice E1. Powers of two again.
+<p>(a) <span class="nb">[8]</span> What does the engine do with
+<code>SELECT * FROM astronomer ORDER BY astroId;</code> and what does it
+cost?<br>
+(b) <span class="nb">[8]</span> It is proposed to build a primary B-tree index
+on <code>astroId</code>. How deep would it be, what would an equality lookup
+on <code>astroId</code> then cost, and what does it cost now? Is the index
+worth building?</p></summary>
+<div class="sol">
+<p>From Practice E1: <code>&#8467; = 2<sup>7</sup></code>,
+<code>T = 2<sup>31</sup></code>, <code>b = 2<sup>14</sup></code>,
+<code>t&#8203;<sub>b</sub> = 2<sup>&minus;9</sup></code>, so
+<code>B<sub>F</sub> = 2<sup>24</sup></code> blocks.</p>
+<p><strong>(a) Nothing but read the file.</strong> <code>astroId</code> is the
+primary key and the file is stored in order of it, so the rows are already in
+the order asked for. No sort, no index, one pass from front to back:</p>
+<pre>t  =  B<sub>F</sub> &middot; t&#8203;<sub>b</sub>  =  2&#178;&#8308; &middot; 2&#8315;&#8313;  =  2&#185;&#8309; s  &asymp;  9 hours</pre>
+<p><strong>(b) Now: a binary search</strong>, since the file is ordered on
+<code>astroId</code> and no index exists:</p>
+<pre>t  =  (lg B<sub>F</sub> + 1) &middot; t&#8203;<sub>b</sub>  =  25 &middot; 2&#8315;&#8313;  &asymp;  49 ms</pre>
+<p><strong>With the index:</strong> an index record is the field plus a
+pointer, and a primary index has one record per data <em>block</em>:</p>
+<pre>&#8467;<sub>P</sub>    =  16 + 4  =  20  &le;  32  =  2&#8309; B
+T<sub>P</sub>    =  B<sub>F</sub>  =  2&#178;&#8308;
+B<sub>P</sub>    =  T<sub>P</sub>&#8467;<sub>P</sub> / b  =  2&#178;&#8308;&#8314;&#8309;&#8315;&#185;&#8308;  =  2&#185;&#8309; blocks
+
+&Delta;<sub>max</sub>  =  b / &#8467;<sub>P</sub>  =  2&#185;&#8308; / 2&#8309;  =  2&#8313;        &Delta;<sub>min</sub>  =  2&#8312;
+h     =  &#8968; lg B<sub>P</sub> / lg &Delta;<sub>min</sub> &#8969;  =  &#8968; 15 / 8 &#8969;  =  2
+
+t     =  (h + 1) &middot; t&#8203;<sub>b</sub>  =  3 &middot; 2&#8315;&#8313;  &asymp;  6 ms</pre>
+<p><strong>Worth building? Barely, on this evidence.</strong> It turns 49 ms
+into 6 ms &mdash; a factor of eight &mdash; at the cost of
+<code>2<sup>15</sup></code> blocks of storage and of maintaining the tree on
+every insert. Compare the secondary index of Practice E1(b), which turned nine
+hours into ten milliseconds. An index on the field a file is <em>already
+sorted by</em> is a convenience; an index on a field it is not sorted by is the
+difference between milliseconds and hours. If you have one index to build on
+this table, it is not this one.</p>
+<p><strong>(a) against Practice E1(a): the same number, two different
+reasons.</strong> Both read all <code>2<sup>24</sup></code> blocks and both
+cost <code>2<sup>15</sup></code> seconds. E1(a) reads everything because the
+rows it wants could be anywhere; this one reads everything because it was
+asked for everything. Neither is a sort, and saying so is the answer.</p>
+<p><strong>The trap in (a) is the word <code>ORDER BY</code>.</strong> It does
+not mean &ldquo;sort&rdquo;; it means &ldquo;produce in this order&rdquo;, and
+if the file is already in that order the cheapest way to produce it is to read
+it. Name any other column &mdash; <code>citations</code>, say &mdash; and the
+engine must sort: <code>R = &#8968;24/21&#8969; = 2</code> rounds and
+<code>2 &middot; 2 &middot; 2<sup>24</sup> &middot; 2<sup>&minus;9</sup> =
+2<sup>17</sup></code> seconds, about 36 hours, four times the cost. The first
+question to ask of any <code>ORDER BY</code> is whether it names the ordering
+field.</p>
+<p><strong>Both <code>+ 1</code>s appear in this problem.</strong> The binary
+search's is the one block the halving narrows down to; the B-tree's is the
+data block the pointer leads to. They are not the same thing and an answer
+that says which is which is an answer that has understood both
+formulas.</p>
+</div></details>
+
+
+<h2 id="p6"><span class="secnum">F.8</span>Problem 6 &mdash; normalization <span class="nb">[5+4+5+6 = 20 pts]</span></h2>
+
+<p>A relational schema, a set of functional dependencies, a proposed
+decomposition, and four questions about them: which attribute sets are
+<strong>candidate keys</strong>, whether the decomposition <strong>keeps every
+dependency</strong>, whether its <strong>join is lossless</strong>, and
+whether its components are in <strong>BCNF or 3NF</strong> &mdash; with a
+better decomposition to build if they are not. The parts are independent: a
+wrong answer in one does not cost you the next.</p>
+
+<p>Everything here is an algorithm from Lectures 13 to 16 with no judgement in
+it. The three practice problems below differ in size and in which of the four
+verdicts come out yes, so that between them they cover every answer the
+question can have.</p>
+
+<div class="box worked"><span class="bt">The algorithms, one at a time</span>
+<p><strong>Candidate keys.</strong> Any attribute that appears on no
+right-hand side must be in every key: collect them and take the closure. If it
+is already everything, that set is the only key. Otherwise add one attribute
+at a time and take the closure again. Then prove there are no others by
+showing that the attributes you did <em>not</em> add cannot generate what is
+missing &mdash; usually because the only dependencies producing them need one
+of those attributes to start.</p>
+<p><strong>A minimal cover</strong>, when the dependencies are not given as
+one. Split every right-hand side to a single attribute; discard duplicates;
+remove any dependency the rest still imply; then shrink any left-hand side
+whose attributes are not all needed. Check at the end that nothing has become
+redundant.</p>
+<p><strong>Preservation.</strong> A dependency survives if both its sides lie
+inside one component. Walk the cover and name the component for each. A
+dependency that lies in no component is <em>probably</em> lost &mdash; but the
+honest test is whether the union of the projections still implies it, and
+sometimes it does.</p>
+<p><strong>Lossless join.</strong> For two components: take their
+intersection, close it, and see whether the closure swallows one of the
+components. Either one will do; neither means lossy. For more than two, the
+synthesis theorem is the usable tool: a decomposition that contains a
+candidate key of <code>R</code> among its components has a lossless join.</p>
+<p><strong>BCNF and 3NF.</strong> Work out each component's <em>own</em>
+dependencies and <em>own</em> keys, then test every non-trivial
+<code>X &rarr; A</code>: BCNF wants <code>X</code> to be a superkey of that
+component; 3NF accepts that, or <code>A</code> prime in that component. To
+repair, synthesise: one component per left-hand side of the cover, merging
+those that share a left-hand side, dropping any component contained in
+another, and adding a candidate key if none of them contains one.</p></div>
+
+<div class="box warn"><span class="bt">The projection is not the subset</span>
+<p>The dependencies holding in a component are <strong>everything its
+attributes imply within it</strong>, not the lines of <code>F</code> that
+happen to fit inside it. If <code>D &rarr; F</code> and <code>F &rarr; B</code>
+are in the cover and a component holds <code>D</code> and <code>B</code> but
+not <code>F</code>, then <code>D &rarr; B</code> holds there, and it may well
+be what breaks the normal form.</p>
+<p>This single point turns a correct (a), (b) and (c) into a wrong (d) more
+often than anything else on the paper. Before declaring a component in BCNF,
+take the closure of each small subset of it <em>within</em> that component and
+look at what comes back.</p></div>
+
+<details class="prob"><summary data-label="Practice F1">Let
+<code>R = ABCDEFG</code> and let <code>F</code> be the following minimal
+cover.
+<pre>(1) F &rarr; E      (2) E &rarr; F      (3) D &rarr; A
+(4) F &rarr; D      (5) F &rarr; B</pre>
+<p><code>R</code> is decomposed into <code>R&#8321; = ABEF</code> and
+<code>R&#8322; = CDEG</code>.</p>
+<p>(a) <span class="nb">[5]</span> Find every candidate key of <code>R</code>,
+and show that there are no others.<br>
+(b) <span class="nb">[5]</span> Is the join lossless? Say what lossless join
+means and prove your answer.<br>
+(c) <span class="nb">[4]</span> Is any dependency lost? Prove your
+answer.<br>
+(d) <span class="nb">[6]</span> How do BCNF and 3NF differ? Which normal form
+does each component reach? If either falls short, give a decomposition that
+does not.</p></summary>
+<div class="sol">
+<p><strong>(a) The candidate keys are <code>CEG</code> and
+<code>CFG</code>.</strong></p>
+<p><code>C</code> and <code>G</code> appear on no right-hand side, so both
+belong to every key; and <code>CG&#8314; = CG</code>, so <code>CG</code> is
+not a superkey and at least one more attribute is needed.</p>
+<pre>CEG&#8314;:  CEG  &rarr;&#8322;  CEFG  &rarr;&#8324;  CDEFG  &rarr;&#8325;  BCDEFG  &rarr;&#8323;  ABCDEFG  =  R
+CFG&#8314;:  CFG  &rarr;&#8321;  CEFG  &rarr;&#8324;  CDEFG  &rarr;&#8325;  BCDEFG  &rarr;&#8323;  ABCDEFG  =  R</pre>
+<p>Both are minimal, since <code>CG</code> is not a superkey. No other single
+attribute works: <code>CGA&#8314; = ACG</code>,
+<code>CGB&#8314; = BCG</code>, <code>CGD&#8314; = ACDG</code>.</p>
+<p><strong>No others.</strong> Any further key contains <code>CG</code> and
+neither <code>E</code> nor <code>F</code> &mdash; otherwise it contains
+<code>CEG</code> or <code>CFG</code> and is not minimal &mdash; so it lies
+inside <code>ABCDG</code>; and <code>ABCDG&#8314; = ABCDG &ne; R</code>,
+because <code>E</code> and <code>F</code> are produced only by (1) and (2),
+each of which needs the other one of them to start.</p>
+<p><strong>(b) A decomposition has a lossless join</strong> when
+<code>R&#8321; &#8904; R&#8322; = R</code> for every legal instance of
+<code>R</code> &mdash; rejoining the pieces invents no tuple that was not
+there. For two components the test is whether the shared attributes determine
+one of them.</p>
+<pre>R&#8321; &cap; R&#8322;  =  E
+
+E&#8314;:  E  &rarr;&#8322;  EF  &rarr;&#8324;  DEF  &rarr;&#8325;  BDEF  &rarr;&#8323;  ABDEF</pre>
+<p><code>ABDEF &supe; ABEF = R&#8321;</code>, so
+<code>R&#8321; &cap; R&#8322; &rarr; R&#8321;</code> and the join is
+<strong>lossless</strong>. It does not contain <code>R&#8322;</code>, and does
+not have to.</p>
+<p><strong>(c) Yes &mdash; <code>(3) D &rarr; A</code> is lost.</strong></p>
+<pre>(1) F &rarr; E,  (2) E &rarr; F,  (5) F &rarr; B   &rarr;  R&#8321; = ABEF
+(4) F &rarr; D                              &rarr;  neither
+(3) D &rarr; A                              &rarr;  neither:  D &notin; R&#8321;,  A &notin; R&#8322;</pre>
+<p><code>F &rarr; D</code> survives anyway: inside <code>R&#8322;</code> the
+closure of <code>E</code> gives <code>D</code>, so
+<code>E &rarr; D</code> holds there, and together with
+<code>F &rarr; E</code> in <code>R&#8321;</code> the union of the projections
+implies it. <code>D &rarr; A</code> does not survive: no projected dependency
+has <code>D</code> on its left, so under the union
+<code>D&#8314; = D</code>, which does not contain <code>A</code>.</p>
+<p><strong>(d) BCNF</strong> requires the left side of every non-trivial
+dependency to be a superkey of its component. <strong>3NF</strong> accepts
+that, or a right side that is prime in that component. So BCNF is the stricter
+of the two, and every BCNF schema is in 3NF.</p>
+<p><strong><code>R&#8321; = ABEF</code> is in BCNF.</strong> Its projected
+dependencies are <code>E &rarr; ABF</code> and <code>F &rarr; ABE</code>, so
+its candidate keys are <code>E</code> and <code>F</code>, each a single
+attribute. Nothing else in <code>R&#8321;</code> determines anything
+&mdash; <code>A&#8314; = A</code> and <code>B&#8314; = B</code> &mdash; so
+every non-trivial dependency inside it has a key on the left.</p>
+<p><strong><code>R&#8322; = CDEG</code> is not even in 3NF.</strong> Its only
+projected dependency is <code>E &rarr; D</code>, and its only candidate key is
+<code>CEG</code>. <code>E</code> is not a superkey of <code>R&#8322;</code>,
+and <code>D</code> is not prime there. Note that <code>E &rarr; D</code> is in
+no line of <code>F</code>: it follows from
+<code>E &rarr; F &rarr; D</code>, and a reading that takes only the lines of
+the cover that fit inside <code>CDEG</code> finds nothing at all and declares
+the component in BCNF.</p>
+<p><strong>A decomposition that does better</strong> &mdash; synthesis from
+the cover, one component per left-hand side, plus a key:</p>
+<pre>BDEF  (1, 2, 4, 5)      AD  (3)      CEG  (a candidate key)</pre>
+<p>It contains the key <code>CEG</code>, so the join is lossless; every
+dependency sits inside a component, so nothing is lost; and all three are in
+BCNF &mdash; <code>BDEF</code> has keys <code>E</code> and <code>F</code>,
+<code>AD</code> has key <code>D</code>, and <code>CEG</code> has no
+non-trivial dependency in it.</p>
+<p><strong>(b) and (c) point opposite ways, and that is the normal
+state.</strong> The join is lossless and a dependency is lost. A lossless
+decomposition can always be had; one that is lossless <em>and</em> preserves
+everything sometimes cannot, and that trade is what the whole of Lecture 16 is
+about. An answer that assumes one verdict implies the other gets one of the
+two parts wrong.</p>
+<p><strong><code>E</code> and <code>F</code> determine each other,</strong>
+which is why there are exactly two keys, why they differ in one attribute, and
+why <code>R&#8321;</code> has two single-attribute keys. When a cover contains
+a two-cycle, expect the keys to come in pairs and check both.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice F2">Let
+<code>R = ABCDEFGH</code> and let <code>G</code> be the following set of
+dependencies, which is <em>not</em> a minimal cover.
+<pre>(1) H &rarr; EF      (2) G &rarr; AB      (3) D &rarr; H
+(4) H &rarr; D       (5) DH &rarr; E      (6) G &rarr; A</pre>
+<p>(a) <span class="nb">[5]</span> Find a minimal cover <code>F</code> of
+<code>G</code>, justifying each step.<br>
+(b) <span class="nb">[4]</span> Find every candidate key of <code>R</code>.<br>
+(c) <span class="nb">[5]</span> <code>R</code> is decomposed into
+<code>R&#8321; = ABDEFG</code> and <code>R&#8322; = ACDH</code>. Is the join
+lossless? Is any dependency lost?<br>
+(d) <span class="nb">[6]</span> Which normal form does each component reach?
+If either falls short, give a decomposition that does not.</p></summary>
+<div class="sol">
+<p><strong>(a)</strong> Three steps.</p>
+<p><em>Split the right-hand sides</em> so that every dependency determines one
+attribute:</p>
+<pre>H &rarr; E    H &rarr; F    G &rarr; A    G &rarr; B    D &rarr; H    H &rarr; D    DH &rarr; E    G &rarr; A</pre>
+<p><em>Discard the duplicate.</em> <code>G &rarr; A</code> appears twice, from
+(2) and (6).</p>
+<p><em>Remove what the rest already imply.</em> Drop
+<code>DH &rarr; E</code> and ask whether it still follows: under the remaining
+six, <code>DH&#8314; = DEFH</code>, which contains <code>E</code>, so it does.
+It goes. (Equivalently: its left side is not minimal, since
+<code>H &rarr; E</code> alone suffices; either argument earns the mark.)</p>
+<p>Nothing else can go. Each of the six survivors is needed:</p>
+<pre>F  =  { H &rarr; E,  H &rarr; F,  G &rarr; A,  G &rarr; B,  D &rarr; H,  H &rarr; D }</pre>
+<p>Dropping <code>H &rarr; E</code> leaves no source of <code>E</code> at all;
+likewise <code>H &rarr; F</code> for <code>F</code>, <code>G &rarr; A</code>
+for <code>A</code> and <code>G &rarr; B</code> for <code>B</code>; and
+<code>D &rarr; H</code> and <code>H &rarr; D</code> are the only ways between
+<code>D</code> and <code>H</code>. No left-hand side has more than one
+attribute, so there is nothing left to shrink.</p>
+<p><strong>(b) The candidate keys are <code>CDG</code> and
+<code>CGH</code>.</strong></p>
+<p><code>C</code> and <code>G</code> appear on no right-hand side, and
+<code>CG&#8314; = ABCG</code>, so <code>CG</code> is not a superkey.</p>
+<pre>CDG&#8314;:  CDG  &rarr;  BCDG  &rarr;  BCDGH  &rarr;  BCDFGH  &rarr;  ABCDFGH  &rarr;  ABCDEFGH  =  R
+CGH&#8314;:  CGH  &rarr;  CEGH  &rarr;  BCEGH  &rarr;  BCEFGH  &rarr;  ABCEFGH  &rarr;  ABCDEFGH  =  R</pre>
+<p>Both are minimal. The other single additions fail:
+<code>CGA&#8314; = ABCG</code>, <code>CGB&#8314; = ABCG</code>,
+<code>CGE&#8314; = ABCEG</code>, <code>CGF&#8314; = ABCFG</code>. And no other
+key is possible: one would have to lie inside <code>ABCEFG</code>, whose
+closure is itself, because <code>D</code> and <code>H</code> come only from
+each other.</p>
+<p><strong>(c) The join is lossy. No dependency is lost.</strong></p>
+<pre>R&#8321; &cap; R&#8322;  =  AD
+
+AD&#8314;:  AD  &rarr;  ADH  &rarr;  ADFH  &rarr;  ADEFH</pre>
+<p><code>ADEFH</code> contains neither <code>R&#8321; = ABDEFG</code>
+&mdash; it is missing <code>B</code> and <code>G</code> &mdash; nor
+<code>R&#8322; = ACDH</code>, which is missing <code>C</code>. So neither
+component is determined by the shared attributes and the join is
+<strong>lossy</strong>.</p>
+<p>Preservation goes the other way. <code>G &rarr; A</code> and
+<code>G &rarr; B</code> lie in <code>R&#8321;</code>; <code>D &rarr; H</code>
+and <code>H &rarr; D</code> lie in <code>R&#8322;</code>.
+<code>H &rarr; E</code> and <code>H &rarr; F</code> lie in neither, and are
+preserved anyway: inside <code>R&#8321;</code> the closure of <code>D</code>
+is <code>BDEFG</code>, so <code>D &rarr; EF</code> holds there, and with
+<code>H &rarr; D</code> from <code>R&#8322;</code> the union of the
+projections gives both back. <strong>Nothing is lost.</strong></p>
+<p><strong>(d) <code>R&#8321; = ABDEFG</code> is not in 3NF.</strong> Its
+projected dependencies are <code>D &rarr; EF</code> and
+<code>G &rarr; AB</code>, and its only key is <code>DG</code>. Take
+<code>D &rarr; E</code>: <code>D</code> is not a superkey of
+<code>R&#8321;</code>, and <code>E</code> is not prime there &mdash; the only
+prime attributes are <code>D</code> and <code>G</code>.</p>
+<p><strong><code>R&#8322; = ACDH</code> is in 3NF but not in BCNF.</strong>
+Its projected dependencies are <code>D &rarr; H</code> and
+<code>H &rarr; D</code>, and its candidate keys are <code>ACD</code> and
+<code>ACH</code>. Take <code>D &rarr; H</code>: <code>D</code> is not a
+superkey of <code>R&#8322;</code>, so BCNF fails &mdash; but <code>H</code> is
+prime, since it lies in the key <code>ACH</code>, so 3NF holds. That is the
+whole gap between the two definitions, in four attributes.</p>
+<p><strong>A decomposition that does better:</strong></p>
+<pre>DEFH  (H &rarr; E, H &rarr; F, D &rarr; H, H &rarr; D)      ABG  (G &rarr; A, G &rarr; B)      CDG  (a key)</pre>
+<p>Lossless, because it contains the key <code>CDG</code>;
+dependency-preserving, since each one is inside a component; and all three in
+BCNF &mdash; <code>DEFH</code> has keys <code>D</code> and <code>H</code>,
+<code>ABG</code> has key <code>G</code>, and <code>CDG</code> contains no
+non-trivial dependency.</p>
+<p><strong>Part (a) is five points for bookkeeping, and the bookkeeping has
+three named steps.</strong> Do them in order and say which you are doing.
+Splitting first is what makes the redundancy in <code>DH &rarr; E</code>
+visible at all; try to spot it before splitting and you are guessing.</p>
+<p><strong>A lossy answer in (c) is an answer, not a mistake to correct
+there.</strong> The question asks whether <em>this</em> decomposition has the
+property. The repair belongs in (d). Do not quietly adjust
+<code>R&#8321;</code> or <code>R&#8322;</code> to make (c) come out
+better.</p>
+<p><strong>What made it lossy is one observation.</strong> The intersection is
+<code>AD</code>, and <code>A</code> contributes nothing &mdash; it is on no
+left-hand side, so <code>AD&#8314;</code> is just <code>D&#8314;</code> with
+<code>A</code> alongside. The two components are effectively glued on
+<code>D</code> alone, and <code>D&#8314;</code> never reaches
+<code>B</code>, <code>G</code> or <code>C</code>. Move <code>C</code> into
+<code>R&#8321;</code>, or <code>G</code> into <code>R&#8322;</code>, and the
+test passes.</p>
+<p><strong>(c) also shows that &ldquo;it fits inside a component&rdquo; is
+sufficient for preservation and not necessary.</strong> Two of the six
+dependencies fit nowhere and survive regardless. If your answer to a
+preservation question is a list of dependencies that fit, check the ones that
+do not before declaring them lost.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice F3">Let
+<code>R = ABCDEFGH</code> and let <code>F</code> be the following minimal
+cover.
+<pre>(1) B &rarr; C      (2) F &rarr; E      (3) A &rarr; G
+(4) G &rarr; A      (5) D &rarr; B      (6) B &rarr; H</pre>
+<p>This time <code>R</code> is decomposed into <strong>three</strong>
+components: <code>R&#8321; = ADFG</code>, <code>R&#8322; = BDEF</code> and
+<code>R&#8323; = BCH</code>.</p>
+<p>(a) <span class="nb">[5]</span> Find every candidate key of
+<code>R</code>.<br>
+(b) <span class="nb">[4]</span> Is any dependency lost?<br>
+(c) <span class="nb">[5]</span> Is the join lossless? The two-component test
+does not apply here &mdash; say what does, and use it.<br>
+(d) <span class="nb">[6]</span> Which normal form does each of the three
+components reach?</p></summary>
+<div class="sol">
+<p><strong>(a) The candidate keys are <code>ADF</code> and
+<code>DFG</code>.</strong></p>
+<p><code>D</code> and <code>F</code> appear on no right-hand side, so both are
+in every key, and <code>DF&#8314; = BCDEFH</code> &mdash; everything except
+<code>A</code> and <code>G</code>.</p>
+<pre>ADF&#8314;:  ADF  &rarr;&#8322;  ADEF  &rarr;&#8323;  ADEFG  &rarr;&#8325;  ABDEFG  &rarr;&#8326;  ABDEFGH  &rarr;&#8321;  ABCDEFGH  =  R
+DFG&#8314;:  DFG  &rarr;&#8322;  DEFG  &rarr;&#8324;  ADEFG  &rarr;&#8325;  ABDEFG  &rarr;&#8326;  ABDEFGH  &rarr;&#8321;  ABCDEFGH  =  R</pre>
+<p>Both are minimal, since <code>DF</code> is not a superkey. The remaining
+single additions all fail, each leaving <code>DF&#8314;</code> unchanged:
+<code>DFB&#8314; = DFC&#8314; = DFE&#8314; = DFH&#8314; = BCDEFH</code>. So
+every key contains <code>A</code> or <code>G</code> together with
+<code>DF</code>, and those are the two.</p>
+<p><strong>(b) No. Every dependency sits inside a component:</strong></p>
+<pre>(3) A &rarr; G,  (4) G &rarr; A   &rarr;  R&#8321; = ADFG
+(2) F &rarr; E,  (5) D &rarr; B   &rarr;  R&#8322; = BDEF
+(1) B &rarr; C,  (6) B &rarr; H   &rarr;  R&#8323; = BCH</pre>
+<p>Two apiece, nothing left over.</p>
+<p><strong>(c) The join is lossless.</strong> The intersection test of
+Lecture 16 is stated for two components and says nothing about three. What
+does apply is the synthesis theorem: <strong>a decomposition whose components
+include a candidate key of <code>R</code> has a lossless join</strong>.
+<code>R&#8321; = ADFG</code> contains <code>ADF</code>, which part (a) showed
+to be a candidate key. So the join is lossless.</p>
+<p>(The same conclusion can be reached by decomposing in two steps and
+applying the binary test twice, which is longer and no more convincing.)</p>
+<p><strong>(d) One of each.</strong></p>
+<p><strong><code>R&#8323; = BCH</code> is in BCNF.</strong> Its projected
+dependencies are <code>B &rarr; C</code> and <code>B &rarr; H</code>, so its
+only key is <code>B</code>, and both dependencies have that key on the left.
+Nothing else inside it determines anything.</p>
+<p><strong><code>R&#8321; = ADFG</code> is in 3NF but not in BCNF.</strong>
+Its projected dependencies are <code>A &rarr; G</code> and
+<code>G &rarr; A</code>, and its candidate keys are <code>ADF</code> and
+<code>DFG</code> &mdash; so every one of its four attributes is prime. Take
+<code>A &rarr; G</code>: <code>A</code> is not a superkey of
+<code>R&#8321;</code>, so BCNF fails; but <code>G</code> is prime, so 3NF
+holds.</p>
+<p><strong><code>R&#8322; = BDEF</code> is not even in 3NF.</strong> Its
+projected dependencies are <code>D &rarr; B</code> and
+<code>F &rarr; E</code>, and its only key is <code>DF</code>. Take
+<code>D &rarr; B</code>: <code>D</code> is not a superkey of
+<code>R&#8322;</code>, and <code>B</code> is not prime there, since the only
+prime attributes are <code>D</code> and <code>F</code>.</p>
+<p><strong>Three components, three verdicts, and part (d) is the one worth
+rehearsing.</strong> A component can be in BCNF, or in 3NF and not BCNF, or in
+neither, and each needs a different sentence. The one that catches people is
+the middle case: the test is not &ldquo;is this dependency harmless&rdquo; but
+&ldquo;is its right-hand side prime <em>in this component</em>&rdquo;, and
+whether an attribute is prime depends on the component's own keys, not on
+<code>R</code>'s.</p>
+<p><strong><code>R&#8321;</code> is in 3NF for a reason that sounds like a
+technicality and is not.</strong> All four of its attributes are prime,
+because both of its keys are three of the four. A component in which almost
+everything is prime is very hard to push out of 3NF and very easy to keep out
+of BCNF &mdash; and that is exactly the kind of table the 3NF synthesis
+algorithm produces when a cover contains a two-cycle.</p>
+<p><strong>If (d) had asked for a repair</strong>, synthesis from this cover
+gives <code>BCH</code>, <code>EF</code>, <code>AG</code>, <code>BD</code> and
+the key <code>ADF</code>: lossless, preserving, and every component in BCNF.
+Notice that the given <code>R&#8321;</code> and <code>R&#8322;</code> are
+<em>bigger</em> than the synthesised components. Larger components are easier
+to live with and harder to keep normalised; that is the trade the question is
+really about.</p>
+</div></details>
+
+
+<h2 id="p7"><span class="secnum">F.9</span>Problem 7 &mdash; schedules and locking <span class="nb">[3+8+3+6 = 20 pts]</span></h2>
+
+<p>One schedule of concurrent transactions, and four questions about it:
+whether it is <strong>conflict serializable</strong> and what its graph looks
+like; whether it is <strong>view serializable</strong> and which serial
+schedule it matches; what <strong>2PL and strict 2PL</strong> each require;
+and where the <strong>locks</strong> go, or why they cannot. Twenty points, of
+which three are definitions you can write before you have looked at the
+schedule.</p>
+
+<p>The three practice problems below are of three different sizes and have
+three different outcomes, which is deliberate: the shape of the answer depends
+entirely on which of them you are given, and the first thing to do is find
+out.</p>
+
+<div class="box note"><span class="bt">Three points you can bank in advance</span>
+<p>One part of this question is always short bookwork rather than work on the
+schedule &mdash; the difference between the two locking protocols, what
+guarantee each gives, what a blind write is, or why a reader of an
+uncommitted value is a problem. Three of the twenty points, available before
+you have read a single step.</p>
+<p>Write the two protocols out from memory now and check yourself against
+Practice G1(c). Then work Practice G3(c), which asks what goes wrong when the
+weaker of the two is the only one available.</p></div>
+
+<div class="box worked"><span class="bt">The graph, and reading an order off it</span>
+<p><strong>Building it.</strong> Take the items one at a time. List the steps
+that touch each item in time order; every pair of steps by different
+transactions that is not read&ndash;read gives an arc from the earlier to the
+later, labelled with the item. Two reads never conflict, and neither do two
+steps of one transaction.</p>
+<p><strong>Acyclic means conflict serializable</strong>, and topological
+sorting gives the serial order: repeatedly take a node of in-degree 0 and
+delete it with its outgoing arcs. Write the sequence of removals down &mdash;
+that is what &ldquo;show your work&rdquo; means here, and it is also how you
+notice that the order is sometimes forced and sometimes not.</p>
+<p><strong>Cyclic does not mean incorrect.</strong> Conflict serializability
+is sufficient and not necessary, so a cycle sends you to the view table rather
+than to a conclusion. Look for a <em>blind write</em> &mdash; a transaction
+writing an item it never read, whose value nobody reads afterwards. That is
+where the conflict graph records a constraint the data does not impose.</p>
+<p><strong>The view table</strong> has one row per transaction and one for
+<code>T&#8734;</code>: for each item a transaction reads, which transaction
+wrote the value it read, with <code>T&#8320;</code> for the initial value;
+<code>T&#8734;</code> sees the last writer of every item. Then show that the
+serial schedule you propose produces the same table, line by line.</p></div>
+
+<div class="box warn"><span class="bt">Locks: where a placement is forced, and where there is none</span>
+<p>A transaction must hold a lock over every access it makes to an item
+&mdash; shared for a read, exclusive for a write &mdash; and two transactions
+may not hold conflicting locks on one item at once. Two shared locks are fine
+together; anything involving an exclusive one is not. 2PL then gives each
+transaction a single instant, its <strong>lock point</strong>, at which it
+holds everything it will ever hold.</p>
+<p><strong>So no placement exists exactly when some transaction would have to
+let an item go and take it back.</strong> Look for a transaction that touches
+an item, another that conflicts on that item in between, and the first
+touching it again afterwards. Exhibiting that pattern is a complete proof, in
+two lines, and it is all part (d) ever needs when the answer is no.</p>
+<p><strong>Strict 2PL fails for a different reason</strong>, and the pattern
+is different too: find a transaction whose last write is late, and an item it
+wrote <em>early</em> that another transaction needs in between. It must
+release that item before its last write, which strict 2PL forbids.</p>
+<p><strong>Sort the lock points and you have re-derived the serial
+order.</strong> The transactions, in order of their first unlock, come out in
+the order of part (b). That check is free; do it.</p></div>
+
+<details class="prob"><summary data-label="Practice G1">A small one to start
+with: three transactions, eight steps.
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4">Schedule <code>s</code></th></tr>
+<tr><th style="text-align:center">step</th><th style="text-align:center">P</th><th style="text-align:center">Q</th><th style="text-align:center">R</th></tr></thead>
+<tbody>
+<tr><td>1</td><td></td><td></td><td>R(u)</td></tr>
+<tr><td>2</td><td></td><td></td><td>W(w)</td></tr>
+<tr><td>3</td><td>R(v)</td><td></td><td></td></tr>
+<tr><td>4</td><td></td><td>R(w)</td><td></td></tr>
+<tr><td>5</td><td></td><td>R(v)</td><td></td></tr>
+<tr><td>6</td><td>R(w)</td><td></td><td></td></tr>
+<tr><td>7</td><td>W(u)</td><td></td><td></td></tr>
+<tr><td>8</td><td></td><td>R(u)</td><td></td></tr>
+</tbody></table></div>
+<p>(a) <span class="nb">[3]</span> Draw the conflict graph. Is the schedule
+conflict serializable?<br>
+(b) <span class="nb">[8]</span> Is it view serializable? Give an equivalent
+serial schedule and the view table that confirms it.<br>
+(c) <span class="nb">[3]</span> How do 2PL and strict 2PL differ?<br>
+(d) <span class="nb">[6]</span> Place read and write locks so that the result
+obeys 2PL, or show that none exists. Does your placement also obey strict
+2PL?</p></summary>
+<div class="sol">
+<p><strong>(a) Yes</strong> &mdash; the graph is acyclic:</p>
+<div class="fig" style="--figmax:19rem">
+<svg viewBox="0 0 420 230" role="img" aria-label="The conflict graph of schedule s">
+  <g class="wire">
+    <path d="M129.9 145.2 Q175.2 104.9 200.5 49.9"/>
+    <path d="M200.5 49.9 L200.4 59.7 L193.1 56.4 Z" fill="currentColor"/>
+    <path d="M134.4 154.0 Q207.5 168.7 280.6 154.0"/>
+    <path d="M280.6 154.0 L272.6 159.7 L271.0 151.9 Z" fill="currentColor"/>
+    <path d="M216.5 45.8 Q241.9 100.9 287.1 141.1"/>
+    <path d="M287.1 141.1 L277.7 138.1 L283.0 132.2 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="210.0" cy="37.0" r="7"/>
+    <circle cx="296.6" cy="154.0" r="7"/>
+    <circle cx="123.4" cy="154.0" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="230.0" y="23.0" font-size="14" text-anchor="middle">P</text>
+    <text x="316.6" y="174.0" font-size="14" text-anchor="middle">Q</text>
+    <text x="103.4" y="174.0" font-size="14" text-anchor="middle">R</text>
+    <text x="172.8" y="127.8" font-size="12" text-anchor="middle">u,w</text>
+    <text x="187.0" y="180.8" font-size="12" text-anchor="middle">w</text>
+    <text x="224.5" y="97.1" font-size="12" text-anchor="middle">u</text>
+  </g>
+</svg>
+<figcaption>Three arcs, all pointing the same way round.</figcaption>
+</div>
+<pre>R &rarr; P  (u, w)      R &rarr; Q  (w)      P &rarr; Q  (u)</pre>
+<p>On <code>u</code>: <code>R</code> reads at 1, <code>P</code> writes at 7,
+<code>Q</code> reads at 8 &mdash; giving <code>R &rarr; P</code> and
+<code>P &rarr; Q</code>. On <code>w</code>: <code>R</code> writes at 2,
+<code>Q</code> reads at 4, <code>P</code> reads at 6 &mdash; giving
+<code>R &rarr; Q</code> and <code>R &rarr; P</code>. On <code>v</code>:
+<code>P</code> and <code>Q</code> both read and there is no arc at all.</p>
+<p><strong>(b) Yes</strong>, since conflict serializability implies view
+serializability. Topological sorting:</p>
+<pre>indegree 0: R   &rarr;   remove R, and the arcs to P and Q
+indegree 0: P   &rarr;   remove P, and the arc to Q
+indegree 0: Q
+
+                         R P Q</pre>
+<p>The views of <code>s</code>:</p>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th style="text-align:center">transaction</th><th style="text-align:center">sees item</th><th style="text-align:center">written by</th></tr></thead>
+<tbody>
+<tr><td>R</td><td>u</td><td>T&#8320;</td></tr>
+<tr><td>P</td><td>v, w</td><td>T&#8320;, R</td></tr>
+<tr><td>Q</td><td>u, v, w</td><td>P, T&#8320;, R</td></tr>
+<tr><td>T&#8734;</td><td>u, v, w</td><td>P, T&#8320;, R</td></tr>
+</tbody></table></div>
+<p>and in <code>R P Q</code>: <code>R</code> runs first and reads the initial
+<code>u</code>; <code>P</code> reads <code>v</code>, which nobody has written,
+and <code>w</code>, which <code>R</code> wrote; <code>Q</code> reads
+<code>u</code>, whose last writer is <code>P</code>, together with
+<code>v</code> from <code>T&#8320;</code> and <code>w</code> from
+<code>R</code>. At the end <code>P</code> wrote <code>u</code> last,
+<code>R</code> wrote <code>w</code>, and nobody wrote <code>v</code>. Every
+line agrees.</p>
+<p><strong>(c)</strong> <strong>2PL</strong> requires that in every
+transaction every lock step precedes every unlock step: once a transaction has
+released anything it may acquire nothing more. Every schedule obeying it is
+conflict serializable, so 2PL is a <em>sufficient</em> condition for
+correctness &mdash; and only sufficient; there are correct schedules it
+rejects.</p>
+<p><strong>Strict 2PL</strong> requires all of that and one thing more: no
+unlock may come before the transaction's last write, so in practice the locks
+are held until commit and released together. That extra condition buys
+protection against dirty reads, and so against cascading rollback &mdash;
+which is what Practice G3(c) is about.</p>
+<p><strong>Neither prevents deadlock.</strong> That sentence is the one most
+answers leave out, and it is worth a mark.</p>
+<p><strong>(d) 2PL is possible, and the placement below is also
+strict.</strong> <code>LS</code> is a shared lock, <code>LX</code> an
+exclusive one, <code>U</code> an unlock:</p>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="4">Schedule <code>s</code>, with locks</th></tr>
+<tr><th style="text-align:center">step</th><th style="text-align:center">P</th><th style="text-align:center">Q</th><th style="text-align:center">R</th></tr></thead>
+<tbody>
+<tr><td>0.1</td><td></td><td></td><td>LS(u)</td></tr>
+<tr><td>0.2</td><td></td><td></td><td>LX(w)</td></tr>
+<tr><td>1</td><td></td><td></td><td><strong>R(u)</strong></td></tr>
+<tr><td>2</td><td></td><td></td><td><strong>W(w)</strong></td></tr>
+<tr><td>2.1</td><td></td><td></td><td>U(u)</td></tr>
+<tr><td>2.2</td><td></td><td></td><td>U(w)</td></tr>
+<tr><td>2.3</td><td>LS(v)</td><td></td><td></td></tr>
+<tr><td>2.4</td><td>LX(u)</td><td></td><td></td></tr>
+<tr><td>2.5</td><td>LS(w)</td><td></td><td></td></tr>
+<tr><td>3</td><td><strong>R(v)</strong></td><td></td><td></td></tr>
+<tr><td>3.1</td><td></td><td>LS(w)</td><td></td></tr>
+<tr><td>3.2</td><td></td><td>LS(v)</td><td></td></tr>
+<tr><td>4</td><td></td><td><strong>R(w)</strong></td><td></td></tr>
+<tr><td>5</td><td></td><td><strong>R(v)</strong></td><td></td></tr>
+<tr><td>6</td><td><strong>R(w)</strong></td><td></td><td></td></tr>
+<tr><td>7</td><td><strong>W(u)</strong></td><td></td><td></td></tr>
+<tr><td>7.1</td><td>U(v)</td><td></td><td></td></tr>
+<tr><td>7.2</td><td>U(u)</td><td></td><td></td></tr>
+<tr><td>7.3</td><td>U(w)</td><td></td><td></td></tr>
+<tr><td>7.4</td><td></td><td>LS(u)</td><td></td></tr>
+<tr><td>8</td><td></td><td><strong>R(u)</strong></td><td></td></tr>
+<tr><td>8.1</td><td></td><td>U(w)</td><td></td></tr>
+<tr><td>8.2</td><td></td><td>U(v)</td><td></td></tr>
+<tr><td>8.3</td><td></td><td>U(u)</td><td></td></tr>
+</tbody></table></div>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>locks at</th><th>first unlock at</th><th>last write at</th><th>2PL?</th><th>strict?</th></tr></thead>
+<tbody>
+<tr><td>R</td><td>0.1, 0.2</td><td>2.1</td><td>2</td><td>yes</td><td>yes</td></tr>
+<tr><td>P</td><td>2.3, 2.4, 2.5</td><td>7.1</td><td>7</td><td>yes</td><td>yes</td></tr>
+<tr><td>Q</td><td>3.1, 3.2, 7.4</td><td>8.1</td><td>&mdash;</td><td>yes</td><td>yes</td></tr>
+</tbody></table></div>
+<p><strong><code>Q</code> takes its third lock at 7.4, five steps after its
+first.</strong> It cannot take <code>u</code> earlier, because <code>P</code>
+holds it exclusively until 7.2; and it has not unlocked anything yet, so it is
+allowed to. Locking late is fine. Unlocking early is what 2PL forbids, and
+<code>Q</code>'s first unlock is at 8.1, after its last lock.</p>
+<p><strong><code>P</code> and <code>Q</code> share <code>v</code> and
+<code>w</code> at the same time</strong>, which is legal because both locks
+are shared. Give every access an exclusive lock, as a tired answer does, and
+<code>Q</code> would have to wait for <code>P</code> to release
+<code>w</code>, which <code>P</code> cannot do before step 6 &mdash; and
+<code>Q</code> needs it at step 4. The placement collapses for a reason that
+has nothing to do with the schedule. Use <code>LS</code> for reads.</p>
+<p><strong>Strict costs nothing here</strong>, which is why the last sentence
+of the question is a yes. Each transaction's last write is early relative to
+everyone else's need for its items: <code>R</code> writes <code>w</code> at
+step 2 and nobody wants <code>w</code> exclusively afterwards;
+<code>P</code> writes <code>u</code> at step 7 and <code>Q</code> only reads
+it at 8; <code>Q</code> writes nothing at all. Compare Practice G3, where one
+transaction must hand an item over two steps before its own last write, and
+strict 2PL is therefore impossible.</p>
+<p><strong>The lock points are 2.1, 7.1 and 8.1</strong>, in the order
+<code>R P Q</code>, which is the serial schedule of part (b) &mdash; obtained
+without drawing a graph.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice G2">Four transactions,
+ten steps.
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="5">Schedule <code>s</code></th></tr>
+<tr><th style="text-align:center">step</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">C</th><th style="text-align:center">D</th></tr></thead>
+<tbody>
+<tr><td>1</td><td></td><td>R(w)</td><td></td><td></td></tr>
+<tr><td>2</td><td>W(y)</td><td></td><td></td><td></td></tr>
+<tr><td>3</td><td>R(z)</td><td></td><td></td><td></td></tr>
+<tr><td>4</td><td>R(w)</td><td></td><td></td><td></td></tr>
+<tr><td>5</td><td></td><td></td><td></td><td>W(x)</td></tr>
+<tr><td>6</td><td></td><td></td><td>R(x)</td><td></td></tr>
+<tr><td>7</td><td></td><td>W(x)</td><td></td><td></td></tr>
+<tr><td>8</td><td></td><td></td><td></td><td>R(y)</td></tr>
+<tr><td>9</td><td></td><td></td><td>W(x)</td><td></td></tr>
+<tr><td>10</td><td></td><td></td><td>W(w)</td><td></td></tr>
+</tbody></table></div>
+<p>(a) <span class="nb">[3]</span> Draw the conflict graph. Is the schedule
+conflict serializable?<br>
+(b) <span class="nb">[8]</span> Is it view serializable? If so, give an
+equivalent serial schedule and the view table.<br>
+(c) <span class="nb">[3]</span> Which single transaction could be removed to
+make the schedule conflict serializable? Is there more than one
+answer?<br>
+(d) <span class="nb">[6]</span> Place locks so that the result obeys 2PL, or
+show that none exists.</p></summary>
+<div class="sol">
+<p><strong>(a) No</strong> &mdash; the graph contains a 2-cycle between
+<code>B</code> and <code>C</code>:</p>
+<div class="fig" style="--figmax:21rem">
+<svg viewBox="0 0 470 250" role="img" aria-label="The conflict graph of schedule s">
+  <g class="wire">
+    <path d="M243.7 207.9 Q310.3 196.7 337.4 134.8"/>
+    <path d="M337.4 134.8 L337.4 144.7 L330.1 141.5 Z" fill="currentColor"/>
+    <path d="M226.3 42.1 Q171.8 68.8 132.6 115.2"/>
+    <path d="M132.6 115.2 L135.4 105.7 L141.5 110.9 Z" fill="currentColor"/>
+    <path d="M243.7 42.1 Q282.9 88.4 337.4 115.2"/>
+    <path d="M337.4 115.2 L327.5 114.8 L331.1 107.6 Z" fill="currentColor"/>
+    <path d="M131.0 125.0 Q232.5 144.6 334.0 125.0"/>
+    <path d="M334.0 125.0 L325.9 130.6 L324.4 122.8 Z" fill="currentColor"/>
+    <path d="M128.7 131.8 Q167.9 178.1 222.4 204.9"/>
+    <path d="M222.4 204.9 L212.5 204.5 L216.1 197.3 Z" fill="currentColor"/>
+    <path d="M341.3 131.8 Q274.7 143.0 247.6 204.9"/>
+    <path d="M247.6 204.9 L247.6 195.0 L254.9 198.2 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="235.0" cy="35.3" r="7"/>
+    <circle cx="350.0" cy="125.0" r="7"/>
+    <circle cx="235.0" cy="214.7" r="7"/>
+    <circle cx="120.0" cy="125.0" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="255.0" y="21.3" font-size="14" text-anchor="middle">A</text>
+    <text x="370.0" y="111.0" font-size="14" text-anchor="middle">C</text>
+    <text x="255.0" y="234.7" font-size="14" text-anchor="middle">B</text>
+    <text x="100.0" y="145.0" font-size="14" text-anchor="middle">D</text>
+    <text x="296.3" y="209.9" font-size="12" text-anchor="middle">w,x</text>
+    <text x="179.2" y="55.3" font-size="12" text-anchor="middle">y</text>
+    <text x="264.1" y="89.5" font-size="12" text-anchor="middle">w</text>
+    <text x="204.1" y="154.0" font-size="12" text-anchor="middle">x</text>
+    <text x="149.1" y="179.2" font-size="12" text-anchor="middle">x</text>
+    <text x="288.7" y="137.8" font-size="12" text-anchor="middle">x</text>
+  </g>
+</svg>
+<figcaption><code>B</code> and <code>C</code> conflict over <code>x</code> in
+both directions.</figcaption>
+</div>
+<pre>A &rarr; C  (w)      A &rarr; D  (y)      B &rarr; C  (w, x)
+C &rarr; B  (x)      D &rarr; B  (x)      D &rarr; C  (x)</pre>
+<p><code>C</code> reads <code>x</code> at step 6 before <code>B</code> writes
+it at step 7, giving <code>C &rarr; B</code>; and <code>B</code> writes
+<code>x</code> at step 7 before <code>C</code> writes it at step 9, giving
+<code>B &rarr; C</code>.</p>
+<p><strong>(b) Yes</strong> &mdash; view equivalent to</p>
+<pre>B A D C</pre>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th style="text-align:center">transaction</th><th style="text-align:center">sees item</th><th style="text-align:center">written by</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>z, w</td><td>T&#8320;, T&#8320;</td></tr>
+<tr><td>B</td><td>w</td><td>T&#8320;</td></tr>
+<tr><td>C</td><td>x</td><td>D</td></tr>
+<tr><td>D</td><td>y</td><td>A</td></tr>
+<tr><td>T&#8734;</td><td>x, y, z, w</td><td>C, A, T&#8320;, C</td></tr>
+</tbody></table></div>
+<p>In <code>B A D C</code>: <code>B</code> runs first and reads the initial
+<code>w</code>; <code>A</code> reads <code>z</code> and <code>w</code>, which
+<code>B</code> did not write, so both from <code>T&#8320;</code>;
+<code>D</code> reads <code>y</code>, which <code>A</code> wrote; and
+<code>C</code> reads <code>x</code>, whose last writer before it is
+<code>D</code> &mdash; because <code>B</code>, which also writes
+<code>x</code>, runs earlier still. At the end <code>C</code> wrote
+<code>x</code> and <code>w</code> last, <code>A</code> wrote <code>y</code>,
+and <code>z</code> was never written. Every line agrees.</p>
+<p><strong>(c) Remove <code>B</code>, or remove <code>C</code>.</strong>
+There is exactly one cycle, <code>B &rarr; C &rarr; B</code>, and removing a
+node removes its arcs and creates none, so deleting either of the two
+transactions on it leaves the graph acyclic. Removing <code>A</code> or
+<code>D</code> does nothing: neither lies on the cycle, however many arcs it
+has.</p>
+<p><strong>(d) Impossible, for 2PL and for strict 2PL alike.</strong> Every
+schedule obeying 2PL is conflict serializable, and this one is not, by (a).</p>
+<p>Concretely: <code>C</code> reads <code>x</code> at step 6 and writes it at
+step 9, and <code>B</code> writes <code>x</code> at step 7 in between. For
+<code>B</code>'s write to be legal, <code>C</code> must hold no lock on
+<code>x</code> at step 7 &mdash; so <code>C</code> must release <code>x</code>
+before step 7 and take it again before step 9. A lock after an unlock is
+exactly what 2PL forbids.</p>
+<p><strong>This is the schedule where the method of (a) gives the wrong
+answer.</strong> The graph says no and the truth is yes, and the reason is a
+blind write: <code>B</code> writes <code>x</code> at step 7 without ever
+reading it, and <code>C</code> overwrites it at step 9 before anybody looks.
+The arc <code>B &rarr; C</code> records a conflict that changes no value
+anyone sees, and the view table can tell the difference while the graph
+cannot.</p>
+<p><strong>Where to look for the blind write.</strong> Scan for a transaction
+that writes an item it never read &mdash; here <code>B</code> writes
+<code>x</code>, and <code>A</code> writes <code>y</code> &mdash; then check
+whether anyone reads the value afterwards. Nobody reads <code>x</code> after
+step 7, so that write is invisible to everything except
+<code>T&#8734;</code>, which sees <code>C</code>'s later one instead.</p>
+<p><strong><code>A B D C</code> works as well as <code>B A D C</code>.</strong>
+Neither of the first two reads anything the other writes, so their relative
+order is free. The question asks for an equivalent serial schedule, not for
+all of them; give one and say it is not unique if you have the time.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Practice G3">Five transactions,
+twelve steps &mdash; larger than the paper will give you.
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="6">Schedule <code>s</code></th></tr>
+<tr><th style="text-align:center">step</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T4</th><th style="text-align:center">T5</th></tr></thead>
+<tbody>
+<tr><td>1</td><td></td><td></td><td></td><td>R(s)</td><td></td></tr>
+<tr><td>2</td><td></td><td></td><td>W(s)</td><td></td><td></td></tr>
+<tr><td>3</td><td></td><td></td><td>R(q)</td><td></td><td></td></tr>
+<tr><td>4</td><td></td><td></td><td></td><td>W(p)</td><td></td></tr>
+<tr><td>5</td><td></td><td></td><td></td><td></td><td>W(p)</td></tr>
+<tr><td>6</td><td></td><td>R(q)</td><td></td><td></td><td></td></tr>
+<tr><td>7</td><td>W(q)</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>8</td><td>R(s)</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>9</td><td></td><td>R(p)</td><td></td><td></td><td></td></tr>
+<tr><td>10</td><td></td><td>R(t)</td><td></td><td></td><td></td></tr>
+<tr><td>11</td><td></td><td></td><td>W(r)</td><td></td><td></td></tr>
+<tr><td>12</td><td></td><td>W(p)</td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+<p>(a) <span class="nb">[3]</span> Draw the conflict graph. Is the schedule
+conflict serializable?<br>
+(b) <span class="nb">[8]</span> Give an equivalent serial schedule and the
+view table that confirms it.<br>
+(c) <span class="nb">[3]</span> At step 8 <code>T&#8321;</code> reads
+<code>s</code>. Who wrote the value it reads, and had that transaction
+finished? What must happen if that transaction later aborts, and which
+protocol would have prevented it?<br>
+(d) <span class="nb">[6]</span> Place locks so that the result obeys 2PL, or
+show that none exists. What about strict 2PL?</p></summary>
+<div class="sol">
+<p><strong>(a) Yes</strong> &mdash; the graph is acyclic:</p>
+<div class="fig" style="--figmax:23rem">
+<svg viewBox="0 0 520 300" role="img" aria-label="The conflict graph of schedule s">
+  <g class="wire">
+    <path d="M269.6 50.1 Q315.8 90.8 374.5 109.6"/>
+    <path d="M374.5 109.6 L364.7 110.6 L367.1 103.0 Z" fill="currentColor"/>
+    <path d="M384.2 127.6 Q354.8 169.8 345.5 220.4"/>
+    <path d="M345.5 220.4 L343.2 210.8 L351.1 212.3 Z" fill="currentColor"/>
+    <path d="M250.4 50.1 Q191.8 68.9 145.5 109.6"/>
+    <path d="M145.5 109.6 L149.6 100.6 L154.9 106.6 Z" fill="currentColor"/>
+    <path d="M255.8 54.9 Q205.1 130.9 186.8 220.4"/>
+    <path d="M186.8 220.4 L184.7 210.8 L192.5 212.4 Z" fill="currentColor"/>
+    <path d="M135.8 127.6 Q145.2 178.2 174.5 220.4"/>
+    <path d="M174.5 220.4 L166.1 215.3 L172.6 210.7 Z" fill="currentColor"/>
+    <path d="M191.6 235.2 Q257.5 248.7 323.4 235.2"/>
+    <path d="M323.4 235.2 L315.3 240.9 L313.7 233.1 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="260.0" cy="44.7" r="7"/>
+    <circle cx="388.4" cy="117.5" r="7"/>
+    <circle cx="339.4" cy="235.2" r="7"/>
+    <circle cx="180.6" cy="235.2" r="7"/>
+    <circle cx="131.6" cy="117.5" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="280.0" y="30.7" font-size="14" text-anchor="middle">T4</text>
+    <text x="408.4" y="103.5" font-size="14" text-anchor="middle">T3</text>
+    <text x="359.4" y="255.2" font-size="14" text-anchor="middle">T1</text>
+    <text x="160.6" y="255.2" font-size="14" text-anchor="middle">T2</text>
+    <text x="111.6" y="103.5" font-size="14" text-anchor="middle">T5</text>
+    <text x="296.6" y="94.5" font-size="12" text-anchor="middle">s</text>
+    <text x="350.9" y="157.0" font-size="12" text-anchor="middle">q,s</text>
+    <text x="201.9" y="56.6" font-size="12" text-anchor="middle">p</text>
+    <text x="208.7" y="109.2" font-size="12" text-anchor="middle">p</text>
+    <text x="130.4" y="173.1" font-size="12" text-anchor="middle">p</text>
+    <text x="239.1" y="261.4" font-size="12" text-anchor="middle">q</text>
+  </g>
+</svg>
+<figcaption>Six arcs over five transactions, and no cycle.</figcaption>
+</div>
+<pre>T&#8324; &rarr; T&#8323;  (s)      T&#8324; &rarr; T&#8325;  (p)      T&#8324; &rarr; T&#8322;  (p)
+T&#8325; &rarr; T&#8322;  (p)      T&#8323; &rarr; T&#8321;  (q, s)    T&#8322; &rarr; T&#8321;  (q)</pre>
+<p>On <code>p</code>: <code>T&#8324;</code> writes at 4,
+<code>T&#8325;</code> at 5, <code>T&#8322;</code> reads at 9 and writes at 12
+&mdash; three transactions in a line. On <code>s</code>:
+<code>T&#8324;</code> reads at 1, <code>T&#8323;</code> writes at 2,
+<code>T&#8321;</code> reads at 8. On <code>q</code>: <code>T&#8323;</code>
+reads at 3, <code>T&#8322;</code> at 6, <code>T&#8321;</code> writes at 7
+&mdash; and no arc between <code>T&#8323;</code> and <code>T&#8322;</code>,
+since both read. <code>r</code> and <code>t</code> are each touched once.</p>
+<p><strong>(b)</strong> Topological sorting:</p>
+<pre>indegree 0: T&#8324;   &rarr;   remove T&#8324;, and the arcs to T&#8323;, T&#8325;, T&#8322;
+indegree 0: T&#8323;, T&#8325;   &rarr;   take T&#8323;, then T&#8325;
+indegree 0: T&#8322;   &rarr;   remove T&#8322;, and the arc to T&#8321;
+indegree 0: T&#8321;
+
+                         T&#8324; T&#8323; T&#8325; T&#8322; T&#8321;</pre>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th style="text-align:center">transaction</th><th style="text-align:center">sees item</th><th style="text-align:center">written by</th></tr></thead>
+<tbody>
+<tr><td>T&#8321;</td><td>s</td><td>T&#8323;</td></tr>
+<tr><td>T&#8322;</td><td>q, p, t</td><td>T&#8320;, T&#8325;, T&#8320;</td></tr>
+<tr><td>T&#8323;</td><td>q</td><td>T&#8320;</td></tr>
+<tr><td>T&#8324;</td><td>s</td><td>T&#8320;</td></tr>
+<tr><td>T&#8325;</td><td>&empty;</td><td></td></tr>
+<tr><td>T&#8734;</td><td>p, q, r, s, t</td><td>T&#8322;, T&#8321;, T&#8323;, T&#8323;, T&#8320;</td></tr>
+</tbody></table></div>
+<p>In <code>T&#8324; T&#8323; T&#8325; T&#8322; T&#8321;</code> every line
+holds: <code>T&#8324;</code> is first and reads the initial <code>s</code>;
+<code>T&#8323;</code> reads <code>q</code>, which nobody has written;
+<code>T&#8325;</code> reads nothing; <code>T&#8322;</code> reads
+<code>q</code> from <code>T&#8320;</code>, <code>p</code> from
+<code>T&#8325;</code> &mdash; the last writer before it, since
+<code>T&#8324;</code> ran earlier &mdash; and <code>t</code> from
+<code>T&#8320;</code>; and <code>T&#8321;</code> reads <code>s</code>, which
+<code>T&#8323;</code> wrote. At the end <code>T&#8322;</code> wrote
+<code>p</code> last, <code>T&#8321;</code> wrote <code>q</code>,
+<code>T&#8323;</code> wrote <code>r</code> and <code>s</code>, and nobody
+wrote <code>t</code>.</p>
+<p><strong>(c) <code>T&#8323;</code> wrote it, at step 2, and
+<code>T&#8323;</code> had not finished</strong> &mdash; it goes on to write
+<code>r</code> at step 11. So <code>T&#8321;</code>'s read at step 8 is a
+<strong>dirty read</strong>: it takes a value from a transaction still in
+progress.</p>
+<p>If <code>T&#8323;</code> aborts after step 8, its write of <code>s</code>
+is undone and the value <code>T&#8321;</code> read never existed. So
+<code>T&#8321;</code> must be rolled back as well &mdash; and anything that
+read from <code>T&#8321;</code> in turn, and so on. That is <strong>cascading
+rollback</strong>, and <strong>strict 2PL</strong> is the protocol that rules
+it out: by forbidding any unlock before a transaction's last write, and in
+practice holding every lock to commit, it makes it impossible to read a value
+whose writer might still disappear.</p>
+<p><strong>And here that cure is not available.</strong> Part (d) shows this
+schedule admits no strict 2PL placement at all, so if it is to run under
+locking at all it runs under plain 2PL, and the dirty read is the price. A
+protocol that is sufficient for serializability is not thereby sufficient for
+everything else you want.</p>
+<p><strong>(d) 2PL is possible. Strict 2PL is not.</strong> A legal
+placement:</p>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="6">Schedule <code>s</code>, with locks</th></tr>
+<tr><th style="text-align:center">step</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th><th style="text-align:center">T4</th><th style="text-align:center">T5</th></tr></thead>
+<tbody>
+<tr><td>0.1</td><td></td><td></td><td></td><td>LS(s)</td><td></td></tr>
+<tr><td>0.2</td><td></td><td></td><td></td><td>LX(p)</td><td></td></tr>
+<tr><td>1</td><td></td><td></td><td></td><td><strong>R(s)</strong></td><td></td></tr>
+<tr><td>1.1</td><td></td><td></td><td></td><td>U(s)</td><td></td></tr>
+<tr><td>1.2</td><td></td><td></td><td>LX(s)</td><td></td><td></td></tr>
+<tr><td>1.3</td><td></td><td></td><td>LS(q)</td><td></td><td></td></tr>
+<tr><td>1.4</td><td></td><td></td><td>LX(r)</td><td></td><td></td></tr>
+<tr><td>2</td><td></td><td></td><td><strong>W(s)</strong></td><td></td><td></td></tr>
+<tr><td>2.1</td><td></td><td></td><td>U(s)</td><td></td><td></td></tr>
+<tr><td>3</td><td></td><td></td><td><strong>R(q)</strong></td><td></td><td></td></tr>
+<tr><td>3.1</td><td></td><td></td><td>U(q)</td><td></td><td></td></tr>
+<tr><td>4</td><td></td><td></td><td></td><td><strong>W(p)</strong></td><td></td></tr>
+<tr><td>4.1</td><td></td><td></td><td></td><td>U(p)</td><td></td></tr>
+<tr><td>4.2</td><td></td><td></td><td></td><td></td><td>LX(p)</td></tr>
+<tr><td>5</td><td></td><td></td><td></td><td></td><td><strong>W(p)</strong></td></tr>
+<tr><td>5.1</td><td></td><td></td><td></td><td></td><td>U(p)</td></tr>
+<tr><td>5.2</td><td></td><td>LX(p)</td><td></td><td></td><td></td></tr>
+<tr><td>5.3</td><td></td><td>LS(q)</td><td></td><td></td><td></td></tr>
+<tr><td>5.4</td><td></td><td>LS(t)</td><td></td><td></td><td></td></tr>
+<tr><td>6</td><td></td><td><strong>R(q)</strong></td><td></td><td></td><td></td></tr>
+<tr><td>6.1</td><td></td><td>U(q)</td><td></td><td></td><td></td></tr>
+<tr><td>6.2</td><td>LX(q)</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>6.3</td><td>LS(s)</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>7</td><td><strong>W(q)</strong></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>7.1</td><td>U(q)</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>8</td><td><strong>R(s)</strong></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>8.1</td><td>U(s)</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>9</td><td></td><td><strong>R(p)</strong></td><td></td><td></td><td></td></tr>
+<tr><td>10</td><td></td><td><strong>R(t)</strong></td><td></td><td></td><td></td></tr>
+<tr><td>10.1</td><td></td><td>U(t)</td><td></td><td></td><td></td></tr>
+<tr><td>11</td><td></td><td></td><td><strong>W(r)</strong></td><td></td><td></td></tr>
+<tr><td>11.1</td><td></td><td></td><td>U(r)</td><td></td><td></td></tr>
+<tr><td>12</td><td></td><td><strong>W(p)</strong></td><td></td><td></td><td></td></tr>
+<tr><td>12.1</td><td></td><td>U(p)</td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>locks at</th><th>first unlock at</th><th>last write at</th><th>2PL?</th></tr></thead>
+<tbody>
+<tr><td>T&#8324;</td><td>0.1, 0.2</td><td>1.1</td><td>4</td><td>yes</td></tr>
+<tr><td>T&#8323;</td><td>1.2, 1.3, 1.4</td><td>2.1</td><td>11</td><td>yes</td></tr>
+<tr><td>T&#8325;</td><td>4.2</td><td>5.1</td><td>5</td><td>yes</td></tr>
+<tr><td>T&#8322;</td><td>5.2, 5.3, 5.4</td><td>6.1</td><td>12</td><td>yes</td></tr>
+<tr><td>T&#8321;</td><td>6.2, 6.3</td><td>7.1</td><td>7</td><td>yes</td></tr>
+</tbody></table></div>
+<p><strong>Strict 2PL is impossible, and <code>T&#8324;</code> alone is
+enough to show it.</strong> <code>T&#8324;</code>'s last write is
+<code>p</code> at step 4, so under strict 2PL it may release nothing before
+step 4. But it read <code>s</code> at step 1, so it holds a shared lock on
+<code>s</code>; and <code>T&#8323;</code> writes <code>s</code> at step 2,
+which needs the exclusive lock. <code>T&#8324;</code> must therefore release
+<code>s</code> before step 2, which is before its own last write. Two steps,
+two step numbers, and no diagram.</p>
+<p><strong><code>T&#8323;</code> and <code>T&#8322;</code> fail strict for the
+same reason</strong>, further apart: each writes at step 11 or 12 and must
+hand something over long before. Any one of the three is a complete answer;
+giving the earliest is the tidiest.</p>
+<p><strong>Three transactions queue for <code>p</code> and the placement makes
+that visible.</strong> <code>T&#8324;</code> holds it exclusively to 4.1,
+<code>T&#8325;</code> from 4.2 to 5.1, <code>T&#8322;</code> from 5.2 to 12.1
+&mdash; three disjoint intervals in the order <code>T&#8324;</code>,
+<code>T&#8325;</code>, <code>T&#8322;</code>, which is the order of the three
+arcs on <code>p</code> in part (a). Whenever one item is written by several
+transactions, the lock intervals on it must line up in the order the graph's
+arcs give, and that is a useful check on both answers.</p>
+<p><strong><code>T&#8325;</code> reads nothing</strong>, so its row of the
+view table is empty and it is unconstrained except through
+<code>T&#8734;</code> and through what it writes. A transaction like this can
+usually be slid some way along the serial order &mdash; here
+<code>T&#8324; T&#8325; T&#8323; T&#8322; T&#8321;</code> works equally well
+&mdash; which is why topological sorting offers a choice at the second step
+and the answer is not unique.</p>
+<p><strong>The lock points are 1.1, 2.1, 5.1, 6.1, 7.1</strong>, in the order
+<code>T&#8324; T&#8323; T&#8325; T&#8322; T&#8321;</code>, which is the serial
+schedule of part (b).</p>
+</div></details>
+
+
+<h2 id="last"><span class="secnum">F.10</span>The last week, and the 120 minutes</h2>
+
+<p>There are twenty-one practice problems on this page, three for each of the
+exam's seven. Within each three, the first two use the Observatory Database
+and the third uses the Conference Database &mdash; so if you work them in
+order you meet the familiar schema twice and a cold one once, which is the
+proportion the exam gives you in reverse. Work the third of each three last,
+and against the clock.</p>
+
+<div class="box note"><span class="bt">If you have one evening</span>
+<p>Work Practice F2 and Practice G3 with the answers covered. Between them
+they are the two twenty-point questions at their most demanding &mdash; a
+minimal cover to compute, a lossy join to recognise, a five-transaction graph
+and a lock placement &mdash; and both are pure algorithm, so an evening on
+them moves the grade more than anything else here. Then Practice E1, which is
+sixteen more points of arithmetic you can do in your head once the six lines
+are written down. Three problems, about two hours, 56 points.</p>
+<p>If you have a second evening, do Practice G2, the one schedule on this page
+that the conflict graph gets wrong, and then C3 and D3 on the Conference
+Database, timed. Then re-read Exercises 13.6 and 13.7 of Set 13, which are two
+more blind-write schedules of the same kind as G2.</p>
+<p>If you have an hour, do Practice F3. Three components, three different
+normal-form verdicts, and the whole of part (d) available from the
+definitions.</p></div>
+
+<div class="box worked"><span class="bt">In the room</span>
+<p><strong>Tear off the last page first</strong>, and read the schema before
+reading any question. Find the table with the composite primary key and the
+table with the composite foreign key; note which field has the unique index.
+Those three facts are worth about 20 points between Problems 1, 2, 3 and 5.</p>
+<p><strong>Do Problems 6 and 7 early.</strong> Forty points, no database to
+interpret, no English to parse, and three of Problem 7's points are a
+definition you already know. Problem 5 is the other mechanical one.</p>
+<p><strong>72 seconds a point.</strong> That is about twelve minutes on
+Problem 1 and twenty-four on each of Problems 6 and 7. If a query is eating
+fifteen minutes, write the best expression you have, note in a sentence what
+you think is still wrong with it, and move on &mdash; a partial algebra
+expression with the condition <code>F</code> written out scores; a blank
+does not.</p>
+<p><strong>Bring a calculator, and do not start with it.</strong> Problem 5
+wants the analysis in powers of two, so write <code>&#8467;</code>,
+<code>T</code>, <code>b</code>, <code>t&#8203;<sub>b</sub></code>,
+<code>B<sub>F</sub></code> and <code>M</code> as <code>2<sup>k</sup></code> in
+a column down the margin, once, and use them for both parts. The calculator is
+for the last line &mdash; turning <code>2<sup>17</sup></code> seconds into
+hours &mdash; and for checking a division. Everything above that line is
+exponents, and that is where the sixteen marks are.</p>
+<p><strong>Before you hand in</strong>, check six things: every algebra
+expression has its <code>F &equiv; [ ... ]</code> on its own line; every
+line of Problem 5's working is in powers of two; every
+<code>SELECT</code> list is grouped on or aggregated; every composite foreign
+key is matched on both columns; every closure in Problem 6 names the
+dependency used at each step; and the conflict graph of Problem 7 has an arc
+for every conflicting pair and none for read&ndash;read.</p></div>
+
+<div class="box extra"><span class="bt">What is on it, and what is not</span>
+<p>The final is <strong>comprehensive in name and weighted to the second
+half</strong>. Constraints, relational algebra and SQL carry over from the
+midterm &mdash; 36 points of the paper &mdash; and the other 64 are Datalog,
+storage and indexing, normalization, and transactions.</p>
+<p>There is <strong>no ER or EER diagram to draw and no mapping question</strong>.
+Lectures 1 to 8 are present only through the schema you are handed and the
+constraints declared on it. If you find yourself redrawing Set 1, stop: that
+exam is over.</p></div>
+
+    <nav class="pagenav">
+      <a class="prev" href="ex-midterm.html"><span>Previous</span>Midterm review</a>
+      <a class="next" href="setup-sql.html"><span>Next</span>Appendix A. Setting up SQL</a>
+    </nav>
+    <footer class="site">
+      <em>Database Systems</em> &middot; CSCI 331, Queens College CUNY.
+    </footer>
+  </main>
+</div>
+</body>
+</html>

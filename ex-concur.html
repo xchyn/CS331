@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set 13 — Transactions and concurrency</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/notes.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html">CSCI 331</a>
+  <span class="crumb">Set 13 &middot; Concurrency</span>
+  <nav class="topnav">
+    <a href="ex-index.html">&larr; Prev</a>
+    <a href="index.html">Contents</a>
+    <a href="ex-midterm.html">Next &rarr;</a>
+    <button class="iconbtn" id="themebtn" type="button" title="Light / dark">&#9686;</button>
+  </nav>
+</div></header>
+<div class="wrap">
+  <aside class="toc"><p class="toc-title">On this page</p><ol>
+    <li><a href="#sched"><span class="t">13.1</span>Transactions and schedules</a></li>
+    <li><a href="#view"><span class="t">13.2</span>View equivalence</a></li>
+    <li><a href="#conflict"><span class="t">13.3</span>The conflict graph</a></li>
+    <li><a href="#lock"><span class="t">13.4</span>Locking and 2PL</a></li>
+    <li><a href="#log"><span class="t">13.5</span>The log and recovery</a></li>
+    <li><a href="#ex"><span class="t">13.6</span>Exercises</a></li>
+  </ol></aside>
+  <main>
+
+<div class="chhead">
+  <span class="chpart">Exercise set 13 &middot; Lectures 22 to 24</span>
+  <span class="chnum">Concurrency</span>
+  <h1>Transactions, serializability and recovery</h1>
+  <p class="chsum">What goes wrong when two users touch the same row at the same
+  moment, and the three devices a database uses to stop it: a definition of
+  correctness, a graph that tests it, and a protocol that guarantees it without
+  ever running the test. Thirteen exercises from the problem book &mdash;
+  schedules to classify, serial orders to produce, locks to place, and a log to
+  replay.</p>
+</div>
+
+<p>Every set until now has assumed one user. This one does not, and almost
+nothing about the database changes: the schema, the queries and the indexes are
+the same. What changes is the order in which the steps happen, and the whole of
+this set is about which orders are allowed.</p>
+
+<h2 id="sched"><span class="secnum">13.1</span>Transactions and schedules</h2>
+
+<div class="box worked"><span class="bt">The vocabulary, as Lecture 22 gives it</span>
+<p>A <strong>transaction</strong> is a sequence of database steps executed by a
+thread of control. Each database step accesses one data item, and is either a
+read or a write:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Step</th><th>Means</th></tr></thead>
+<tbody>
+<tr><td><code>R(x)</code></td><td>read &mdash; retrieval</td></tr>
+<tr><td><code>W(x)</code></td><td>write &mdash; insert, delete or modify</td></tr>
+</tbody></table></div>
+<p>A transaction is <strong>active</strong>, or <em>live</em>, from its first
+executed step to its last. It runs in <strong>isolation</strong> if no other
+transaction is live at the same time; otherwise it runs
+<strong>concurrently</strong> with the others.</p>
+<p>A <strong>schedule</strong> is a sequence of transaction steps as the
+database engine executes them. A schedule is <strong>serial</strong> if every
+transaction in it runs in isolation; otherwise it is
+<strong>concurrent</strong>, and the steps of different transactions appear in
+it interleaved.</p>
+<p><strong>Every serial schedule is correct. Some concurrent
+schedules are not.</strong></p>
+<p>And that one sentence is the definition of the whole subject, because it
+hands you the standard to judge by:</p>
+<p><strong>A concurrent schedule is correct if it is <em>serializable</em></strong>
+&mdash; that is, if it is equivalent to some serial schedule. All that remains
+is to say what &ldquo;equivalent&rdquo; means, and &sect;13.2 and &sect;13.3
+give two different answers.</p></div>
+
+<div class="box worked"><span class="bt">Final state equivalence, and why it is not enough</span>
+<p>Two schedules <code>S&#8321;</code> and <code>S&#8322;</code> are
+<strong>(final state) equivalent</strong> if, for every possible database
+content, the result in the database of running <code>S&#8321;</code> is equal to
+the result of running <code>S&#8322;</code>.</p>
+<p><strong>Lecture 22's example.</strong> An account opens with a balance of
+$8. Two transactions run:</p>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>does</th></tr></thead>
+<tbody>
+<tr><td><code>T&#8321;</code></td><td>withdraw $20, then deposit $10</td></tr>
+<tr><td><code>T&#8322;</code></td><td>withdraw $5, then deposit $30</td></tr>
+</tbody></table></div>
+<p>There are two serial schedules, and they agree:</p>
+<pre>S&#8321; = T&#8321;T&#8322;:   8 &minus; 20 + 10 &minus; 5 + 30  =  $23
+                 &minus;12   &minus;2    &minus;7    23
+
+S&#8322; = T&#8322;T&#8321;:   8 &minus; 5 + 30 &minus; 20 + 10  =  $23
+                  3    33    13    23</pre>
+<p>So <code>S&#8321;</code> and <code>S&#8322;</code> are final state
+equivalent. But look at the intermediate values: under <code>S&#8321;</code> the
+balance goes to <code>&minus;12</code> and stays negative for two steps, and
+under <code>S&#8322;</code> it never drops below 3. If the account has an
+overdraft rule, one of these two schedules breaks it and the other does
+not.</p>
+<p><strong>Not only the final state matters; the intermediate
+states matter too.</strong></p>
+<p>Which is why final state equivalence is defined, used to make this point,
+and then dropped. The two definitions the rest of the set uses &mdash; view
+equivalence and conflict equivalence &mdash; both look at what each transaction
+<em>saw</em> while it ran, not at what the database held when everything had
+finished.</p></div>
+
+<h2 id="view"><span class="secnum">13.2</span>View equivalence</h2>
+
+<div class="box worked"><span class="bt">What a transaction sees</span>
+<p>The <strong>view</strong> of a transaction is the set of data items the
+transaction reads &mdash; as a set of item&ndash;value pairs, that is, a
+mapping from item name to item value.</p>
+<p>Two bookkeeping devices make the definition work at the edges:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Virtual transaction</th><th>Does</th><th>Its view</th></tr></thead>
+<tbody>
+<tr><td><code>V&#8320;</code> (also <code>T&#8320;</code>)</td><td>writes the entire database before the schedule starts; reads nothing</td><td>empty</td></tr>
+<tr><td><code>V&#8734;</code> (also <code>T&#8734;</code>)</td><td>reads the entire database after the schedule ends; writes nothing</td><td>the entire database</td></tr>
+</tbody></table></div>
+<p><code>V&#8320;</code> is the initial state, given a name so that
+&ldquo;who wrote the value I read?&rdquo; always has an answer.
+<code>V&#8734;</code> is the final state, given a name so that what the schedule
+leaves behind is itself something a transaction saw.</p>
+<p><strong>Two schedules are view equivalent if each transaction sees the same
+view in both.</strong> And the idea behind it is worth stating, because it is
+what makes the definition checkable:</p>
+<p>If a transaction receives the same view &mdash; the same input &mdash; it
+will produce the same output. So do not ask <em>what the value is</em>; ask
+only <em>which transaction wrote it</em>. We cannot tell what was written, but
+we can tell who wrote it.</p>
+<p><strong>A concurrent schedule is view serializable</strong>, and therefore
+correct, <strong>if it is view equivalent to some serial schedule.</strong></p></div>
+
+<div class="box worked"><span class="bt">Lecture 22's proof, in full</span>
+<p>Let <code>S</code> be this schedule of two transactions <code>M</code> and
+<code>Q</code>:</p>
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">M</th><th style="text-align:center">Q</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>R(b)</td><td></td></tr>
+<tr><td>2</td><td></td><td>R(b)</td></tr>
+<tr><td>3</td><td>W(b)</td><td></td></tr>
+<tr><td>4</td><td></td><td>W(b)</td></tr>
+</tbody></table></div>
+<p>There are two candidate serial schedules, <code>MQ</code> and
+<code>QM</code>. Calculate the view of every transaction &mdash; including
+<code>T&#8320;</code> and <code>T&#8734;</code> &mdash; in all three:</p>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th style="text-align:center">views</th><th style="text-align:center">S</th><th style="text-align:center">M Q</th><th style="text-align:center">Q M</th></tr></thead>
+<tbody>
+<tr><td>M</td><td>b(T&#8320;)</td><td>b(T&#8320;)</td><td><strong>b(Q)</strong></td></tr>
+<tr><td>Q</td><td>b(T&#8320;)</td><td><strong>b(M)</strong></td><td>b(T&#8320;)</td></tr>
+<tr><td>T&#8734;</td><td>b(Q)</td><td>b(Q)</td><td><strong>b(M)</strong></td></tr>
+</tbody></table></div>
+<pre>S &ne; MQ    the view of Q is different
+S &ne; QM    the views of M and T&#8734; are different</pre>
+<p>Neither candidate matches, so <code>S</code> is not view serializable and
+the schedule is incorrect.</p>
+<p><strong>Given <code>k</code> transactions there are <code>k!</code> candidate
+serial schedules</strong>, and the table above has to be built for every one of
+them. Two transactions give 2 candidates; six give 720.
+<strong>Testing view serializability is NP-complete</strong>, and that is not a
+remark about large databases &mdash; it is the reason &sect;13.3 exists.</p></div>
+
+
+<h2 id="conflict"><span class="secnum">13.3</span>The conflict graph</h2>
+
+<div class="box worked"><span class="bt">Conflict, and the graph</span>
+<p>In a concurrent schedule, two transactions <code>T&#8321;</code> and
+<code>T&#8322;</code> <strong>conflict over data item <code>a</code></strong>
+if both access <code>a</code> and <em>not both</em> of the accesses are reads
+&mdash; that is, at least one is a write.</p>
+<p>The <strong>conflict graph</strong> of a concurrent schedule <code>S</code>
+is the directed graph:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Part</th><th>Is</th></tr></thead>
+<tbody>
+<tr><td>nodes</td><td>the transactions</td></tr>
+<tr><td>arcs</td><td><code>T&#8321; &rarr;<sup>a</sup> T&#8322;</code> whenever <code>T&#8321;</code> and <code>T&#8322;</code> conflict over <code>a</code> and <code>T&#8321;</code> accesses it first</td></tr>
+</tbody></table></div>
+<p>An arc is a constraint: it says that in any equivalent serial schedule,
+<code>T&#8321;</code> must come before <code>T&#8322;</code>.</p>
+<p>A concurrent schedule is <strong>conflict serializable</strong> if its
+conflict graph is <strong>acyclic</strong>.</p>
+<p>Lecture 22's two-transaction schedule, and its graph:</p>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">M</th><th style="text-align:center">Q</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>R(b)</td><td></td></tr>
+<tr><td>2</td><td></td><td>R(b)</td></tr>
+<tr><td>3</td><td>W(b)</td><td></td></tr>
+<tr><td>4</td><td></td><td>W(b)</td></tr>
+</tbody></table></div>
+<div class="fig" style="--figmax:14rem">
+<svg viewBox="0 0 300 170" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M150.0 47.6 Q128.7 82.5 150.0 117.4"/>
+    <path d="M150.0 117.4 L141.9 111.8 L148.7 107.6 Z" fill="currentColor"/>
+    <path d="M150.0 122.4 Q171.3 87.5 150.0 52.6"/>
+    <path d="M150.0 52.6 L158.1 58.2 L151.3 62.4 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="150.0" cy="36.6" r="7"/>
+    <circle cx="150.0" cy="133.4" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="170.0" y="22.6" font-size="14" text-anchor="middle">M</text>
+    <text x="170.0" y="153.4" font-size="14" text-anchor="middle">Q</text>
+    <text x="124.2" y="76.7" font-size="12" text-anchor="middle">b</text>
+    <text x="175.8" y="101.3" font-size="12" text-anchor="middle">b</text>
+  </g>
+</svg>
+<figcaption>A cycle: <code>M</code> must precede <code>Q</code> and
+<code>Q</code> must precede <code>M</code>.</figcaption>
+</div>
+</div>
+<p>Both arcs are over <code>b</code>: <code>M</code> reads <code>b</code>
+before <code>Q</code> writes it, and <code>Q</code> reads <code>b</code> before
+<code>M</code> writes it. Two constraints that cannot both be satisfied, so no
+serial order exists and the schedule is not conflict serializable &mdash; which
+&sect;13.2 established the slow way, with a table of 2 candidates.</p></div>
+
+<div class="box worked"><span class="bt">Reading the serial schedule off the graph</span>
+<p><strong>Theorem.</strong> In a conflict-serializable schedule, the
+equivalent serial schedule is obtained by the <strong>topological
+sorting</strong> of the conflict graph.</p>
+<p>A topological ordering of a directed graph <code>G</code> is a sequence of
+its nodes in which all arcs go in the same direction. Lecture 23's
+construction:</p>
+<pre>find a node x with indegree 0        (if none, report a cycle)
+put x in the sequence
+remove x and its arcs from G
+continue recursively on the remainder</pre>
+<p>The algorithm does double duty: it produces the serial schedule when there
+is one, and it reports the cycle when there is not. You never need a separate
+acyclicity test.</p>
+<p><strong>Lecture 22's three-transaction example.</strong></p>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">C</th></tr></thead>
+<tbody>
+<tr><td>1</td><td></td><td></td><td>R(x)</td></tr>
+<tr><td>2</td><td></td><td></td><td>R(z)</td></tr>
+<tr><td>3</td><td></td><td>R(y)</td><td></td></tr>
+<tr><td>4</td><td></td><td>W(y)</td><td></td></tr>
+<tr><td>5</td><td>R(y)</td><td></td><td></td></tr>
+<tr><td>6</td><td></td><td>W(x)</td><td></td></tr>
+<tr><td>7</td><td></td><td></td><td>W(z)</td></tr>
+<tr><td>8</td><td>W(z)</td><td></td><td></td></tr>
+</tbody></table></div>
+<div class="fig" style="--figmax:17rem">
+<svg viewBox="0 0 360 200" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M186.5 43.3 Q206.5 87.8 243.2 119.9"/>
+    <path d="M243.2 119.9 L233.8 117.0 L239.1 111.0 Z" fill="currentColor"/>
+    <path d="M173.5 43.3 Q136.8 75.4 116.8 119.9"/>
+    <path d="M116.8 119.9 L116.8 110.1 L124.1 113.3 Z" fill="currentColor"/>
+    <path d="M241.7 132.8 Q182.5 120.4 123.3 132.8"/>
+    <path d="M123.3 132.8 L131.2 127.0 L132.9 134.8 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="180.0" cy="34.5" r="7"/>
+    <circle cx="252.7" cy="132.8" r="7"/>
+    <circle cx="107.3" cy="132.8" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="200.0" y="20.5" font-size="14" text-anchor="middle">C</text>
+    <text x="272.7" y="152.8" font-size="14" text-anchor="middle">B</text>
+    <text x="87.3" y="152.8" font-size="14" text-anchor="middle">A</text>
+    <text x="190.2" y="87.3" font-size="12" text-anchor="middle">x</text>
+    <text x="136.3" y="62.5" font-size="12" text-anchor="middle">z</text>
+    <text x="199.1" y="115.1" font-size="12" text-anchor="middle">y</text>
+  </g>
+</svg>
+<figcaption>Acyclic. <code>C</code> has indegree 0, then <code>B</code>, then
+<code>A</code>.</figcaption>
+</div>
+</div>
+<p>Read the arcs as sentences and the answer writes itself: <code>C</code> must
+be scheduled before <code>B</code> (they conflict over <code>x</code> and
+<code>C</code> goes first), <code>C</code> before <code>A</code> (over
+<code>z</code>), and <code>B</code> before <code>A</code> (over <code>y</code>).
+The only order satisfying all three is</p>
+<pre>C B A</pre></div>
+
+<div class="box worked"><span class="bt">Conflict against view &mdash; one implication, not two</span>
+<p><strong>Theorem.</strong> Every conflict-serializable schedule is view
+serializable.</p>
+<p><strong>However, conflict serializability is not necessary for view
+serializability.</strong> A schedule can be view serializable but not conflict
+serializable, when it has a <strong>blind write</strong> &mdash; a transaction
+that writes an item without reading it beforehand. If the schedule has no blind
+write at all, the two notions coincide.</p>
+<p><strong>Lecture 23's example.</strong> Three transactions, with
+<code>T&#8321;</code> and <code>T&#8323;</code> writing <code>y</code> blind:</p>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th><th style="text-align:center">T3</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>W(y)</td><td></td><td></td></tr>
+<tr><td>2</td><td></td><td>R(x)</td><td></td></tr>
+<tr><td>3</td><td></td><td>W(x)</td><td></td></tr>
+<tr><td>4</td><td>W(x)</td><td></td><td></td></tr>
+<tr><td>5</td><td></td><td>W(y)</td><td></td></tr>
+<tr><td>6</td><td></td><td></td><td>W(y)</td></tr>
+</tbody></table></div>
+<div class="fig" style="--figmax:17rem">
+<svg viewBox="0 0 380 210" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M196.5 46.8 Q203.6 102.6 255.0 125.7"/>
+    <path d="M255.0 125.7 L245.1 125.6 L248.4 118.3 Z" fill="currentColor"/>
+    <path d="M257.9 129.7 Q250.9 73.9 199.5 50.8"/>
+    <path d="M199.5 50.8 L209.4 50.8 L206.1 58.1 Z" fill="currentColor"/>
+    <path d="M183.5 46.8 Q145.7 79.9 125.0 125.7"/>
+    <path d="M125.0 125.7 L125.1 115.8 L132.4 119.1 Z" fill="currentColor"/>
+    <path d="M253.5 138.5 Q192.5 125.9 131.5 138.5"/>
+    <path d="M131.5 138.5 L139.5 132.8 L141.1 140.6 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="190.0" cy="37.9" r="7"/>
+    <circle cx="264.5" cy="138.5" r="7"/>
+    <circle cx="115.5" cy="138.5" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="210.0" y="23.9" font-size="14" text-anchor="middle">T1</text>
+    <text x="284.5" y="158.5" font-size="14" text-anchor="middle">T2</text>
+    <text x="95.5" y="158.5" font-size="14" text-anchor="middle">T3</text>
+    <text x="194.5" y="96.2" font-size="12" text-anchor="middle">y</text>
+    <text x="260.0" y="88.2" font-size="12" text-anchor="middle">x</text>
+    <text x="145.6" y="66.7" font-size="12" text-anchor="middle">y</text>
+    <text x="209.6" y="120.7" font-size="12" text-anchor="middle">y</text>
+  </g>
+</svg>
+<figcaption><code>T&#8321;</code> and <code>T&#8322;</code> conflict both ways
+&mdash; a cycle, so not conflict serializable.</figcaption>
+</div>
+</div>
+<p>Not conflict serializable. But look at the views:</p>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th style="text-align:center">view table</th><th style="text-align:center">S</th><th style="text-align:center">T&#8322; T&#8321; T&#8323;</th></tr></thead>
+<tbody>
+<tr><td>T&#8321;</td><td>&empty;</td><td>&empty;</td></tr>
+<tr><td>T&#8322;</td><td>x(V&#8320;)</td><td>x(V&#8320;)</td></tr>
+<tr><td>T&#8323;</td><td>&empty;</td><td>&empty;</td></tr>
+<tr><td>V&#8734;</td><td>x(T&#8322;), y(T&#8323;)</td><td>x(T&#8322;), y(T&#8323;)</td></tr>
+</tbody></table></div>
+<p>Identical, so <code>S</code> is view equivalent to the serial schedule
+<code>T&#8322; T&#8321; T&#8323;</code> and is correct. The argument that finds
+it is the three sentences on the left of the lecture's page:
+<code>T&#8322;</code> must go before <code>T&#8321;</code> (it reads
+<code>x</code> from the initial state, and <code>T&#8321;</code> writes
+<code>x</code>); <code>T&#8321;</code> must go after <code>T&#8322;</code>; and
+<code>T&#8323;</code> must go after both, because it writes the final
+<code>y</code>.</p>
+<p><strong>Why the blind write is what lets this happen.</strong>
+<code>T&#8321;</code>'s write of <code>y</code> conflicts with everything, so
+the graph gets arcs for it &mdash; but nobody ever reads that value, so it is
+invisible to the view table. Conflict serializability counts a constraint that
+view serializability can see is vacuous. A write that is read by somebody can
+never be dropped this way, which is why a schedule without blind writes has the
+two notions agreeing.</p>
+<div class="box note"><span class="bt">One more difference</span>
+<p>It is possible to break a view-serializable schedule by <em>removing</em>
+transactions from it; a conflict-serializable schedule cannot be broken that
+way. In other words, view serializability is <strong>not monotonic</strong>
+with respect to removing transactions, where conflict serializability
+<strong>is</strong> &mdash; removing a node from an acyclic graph leaves it
+acyclic. Exercises 13.4 and 13.5 are both built on that observation.</p></div></div>
+
+<div class="box note"><span class="bt">What a scheduler would have to be</span>
+<p>Neither test is usable by a running database. We want a protocol for the
+database scheduler that prevents execution of an incorrect schedule, and it has
+to satisfy all four of these:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Requirement</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>the scheduler has no look-ahead into transaction actions</td></tr>
+<tr><td>2</td><td>the scheduler is the only responsible agent</td></tr>
+<tr><td>3</td><td>very little overhead, in both time and space</td></tr>
+<tr><td>4</td><td>always correct</td></tr>
+</tbody></table></div>
+<p>Requirement 1 rules out both tests on this page: a conflict graph needs the
+whole schedule, and the schedule is not finished until it is finished.
+Requirement 3 rules out the <code>k!</code> table. &sect;13.4 is the protocol
+that satisfies all four, and it does so by never testing anything.</p></div>
+
+
+<h2 id="lock"><span class="secnum">13.4</span>Locking and the two-phase protocol</h2>
+
+<div class="box worked"><span class="bt">Locks, and 2PL</span>
+<p>A <strong>lock</strong> is the right to access a data item. A transaction
+can access a data item only while it is holding a lock on it, and to get one it
+must request it from the <strong>lock manager</strong>. The manager grants the
+request if no other transaction is holding that lock; otherwise the requesting
+transaction is <strong>blocked</strong> until the holder releases it.</p>
+<p><strong>Two-Phase Locking Protocol (2PL).</strong> In every
+transaction, all lock steps precede all unlock steps. In other words: after a
+transaction unlocks something, it cannot lock anything.</p>
+<p>The name is the shape of a transaction under it &mdash; a growing phase in
+which it only acquires, then a shrinking phase in which it only releases. Note
+what the rule is <em>not</em>: it says nothing about other transactions, and
+nothing about the order of the data items. It is a rule each transaction obeys
+by itself, which is requirement 2 of &sect;13.3.</p>
+<p><strong>Theorem.</strong> If a schedule passes through 2PL then it is
+conflict serializable.</p>
+<p><strong>Proof.</strong> Assume the opposite: a schedule <code>S</code> that
+is not conflict serializable but passes 2PL. Since <code>S</code> is not
+conflict serializable its conflict graph has a cycle</p>
+<pre>T&#8321; &rarr;&#7491;&#185; T&#8322; &rarr;&#7491;&#178; T&#8323; &rarr; &hellip; &rarr; T&#8345; &rarr;&#7491;&#8345; T&#8321;</pre>
+<p>Each arc means the earlier transaction accessed that item first, so it held
+and released the lock on it first:</p>
+<pre>T&#8321; lock(a&#8321;)        T&#8321; unlock(a&#8321;)
+T&#8322; lock(a&#8321;)   &hellip;   T&#8322; unlock(a&#8322;)
+T&#8323; lock(a&#8322;)   &hellip;
+                       &#8942;
+T&#8345; lock(a&#8345;)   &hellip;   T&#8345; unlock(a&#8345;)
+T&#8321; lock(a&#8345;)        &larr;  T&#8321; locks after it unlocked</pre>
+<p>Going round the cycle brings us back to <code>T&#8321;</code> locking
+<code>a&#8345;</code> after it had already unlocked <code>a&#8321;</code>, which
+violates 2PL. Contradiction. <strong>If at least one transaction violates 2PL,
+an incorrect schedule becomes possible.</strong></p>
+<p><strong>Which serial schedule?</strong> In a 2PL schedule, the equivalent
+serial schedule is given by the order of the <strong>lock points</strong>
+&mdash; each transaction's first unlock. That is the moment a transaction has
+every lock it will ever hold, and ordering the transactions by it gives the
+serial order directly, with no conflict graph to build.</p></div>
+
+<div class="box worked"><span class="bt">Deadlock</span>
+<p>2PL buys correctness and sells liveness. Consider:</p>
+<div class="ttrow">
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">T1</th><th style="text-align:center">T2</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>L(x)</td><td></td></tr>
+<tr><td>2</td><td></td><td>L(y)</td></tr>
+<tr><td>3</td><td>L(y)</td><td></td></tr>
+<tr><td>4</td><td></td><td>L(x)</td></tr>
+</tbody></table></div>
+<div class="fig" style="--figmax:14rem">
+<svg viewBox="0 0 320 175" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M160.0 47.0 Q137.3 85.0 160.0 123.0"/>
+    <path d="M160.0 123.0 L152.0 117.3 L158.8 113.2 Z" fill="currentColor"/>
+    <path d="M160.0 128.0 Q182.7 90.0 160.0 52.0"/>
+    <path d="M160.0 52.0 L168.0 57.7 L161.2 61.8 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="160.0" cy="36.0" r="7"/>
+    <circle cx="160.0" cy="139.0" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="180.0" y="22.0" font-size="14" text-anchor="middle">T1</text>
+    <text x="180.0" y="159.0" font-size="14" text-anchor="middle">T2</text>
+    <text x="133.6" y="78.4" font-size="12" text-anchor="middle">x</text>
+    <text x="186.4" y="104.6" font-size="12" text-anchor="middle">y</text>
+  </g>
+</svg>
+<figcaption>The wait-for graph of the schedule on the left.</figcaption>
+</div>
+</div>
+<p>Both <code>T&#8321;</code> and <code>T&#8322;</code> are stuck, each waiting
+on a resource held by the other. That is a <strong>deadlock</strong>, and the
+schedule is perfectly legal under 2PL &mdash; neither transaction issues a lock
+after an unlock, because neither gets as far as unlocking anything.</p>
+<p><strong>The deadlock graph</strong>, or <strong>wait-for graph</strong>:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Part</th><th>Is</th></tr></thead>
+<tbody>
+<tr><td>nodes</td><td>the transactions</td></tr>
+<tr><td>arcs</td><td><code>T&#7522; &rarr;<sup>a</sup> T&#11388;</code> if <code>T&#7522;</code> is holding a lock on <code>a</code> while <code>T&#11388;</code> is blocked waiting for <code>a</code></td></tr>
+</tbody></table></div>
+<p><strong>Theorem.</strong> A transaction set is in a deadlock if and only if
+its deadlock graph has a cycle.</p>
+<p><strong>What to do about it.</strong> A deadlock can be broken by selecting
+at least one transaction as a <em>victim</em> and killing &mdash; aborting
+&mdash; it, which breaks the cycle.</p>
+<p><strong>Two cycles, two meanings.</strong> A cycle in the <em>conflict</em>
+graph means the schedule already ran and was wrong. A cycle in the
+<em>wait-for</em> graph means the schedule has stopped running and nothing is
+wrong yet. The first is detected after the fact and cannot be fixed; the second
+is detected while it is happening and is fixed by killing somebody.</p></div>
+
+<div class="box worked"><span class="bt">Shared and exclusive locks</span>
+<div class="tablewrap"><table>
+<thead><tr><th>Lock</th><th>Held by</th><th>Allows</th></tr></thead>
+<tbody>
+<tr><td><strong>shared</strong></td><td>several transactions at once</td><td>multiple transactions to read the same resource concurrently</td></tr>
+<tr><td><strong>exclusive</strong></td><td>only one transaction</td><td>one transaction to write, and prevents others from reading or writing it</td></tr>
+</tbody></table></div>
+<p>The grant rules follow from that, and are worth getting the right way
+round:</p>
+<pre>a shared lock is granted     unless another transaction holds an exclusive lock
+an exclusive lock is granted unless another transaction holds ANY lock on the item</pre>
+<p><strong>Lock upgrade</strong> (shared &rarr; exclusive): the holder of a
+shared lock may be granted an exclusive one if no other transaction holds a
+shared lock on the item.</p>
+<p>This is the refinement that makes locking practical &mdash; readers do not
+block readers, which is most of the traffic in most databases. The exercises
+below use a single undifferentiated lock <code>L(x)</code>, as the problem book
+does, because the 2PL argument does not depend on the distinction.</p></div>
+
+<div class="box worked"><span class="bt">Dirty reads, cascading rollback, and strict 2PL</span>
+<p>A <strong>dirty read</strong> occurs when a transaction reads a data item
+written by an <em>uncommitted</em> transaction &mdash; one whose updates are not
+yet made permanent.</p>
+<p>Suppose <code>T&#8321;</code> writes <code>x&#8321;</code>, unlocks it, and
+is still running; <code>T&#8322;</code> reads <code>x&#8321;</code> and writes
+<code>x&#8322;</code>; <code>T&#8323;</code> reads <code>x&#8322;</code> and
+writes <code>x&#8323;</code>; and so on. Then <code>T&#8321;</code>
+crashes.</p>
+<p>By <strong>atomicity</strong> &mdash; a series of database operations in
+which either all occur or nothing occurs &mdash; it must be that
+<code>T&#8321;</code> never ran at all. So <code>T&#8321;</code>'s
+<code>W(x&#8321;)</code> never happened; so <code>T&#8322;</code>'s
+<code>R(x&#8321;)</code> and <code>W(x&#8322;)</code> never happened either;
+and <code>T&#8322;, &hellip;, T&#8345;</code> must all be rolled back, because
+<code>T&#8321;</code> crashed at a &ldquo;future&rdquo; time after they had
+read or written. That is a <strong>cascading rollback</strong>.</p>
+<p><strong>Strict 2PL.</strong> After a transaction unlocks
+something, it cannot <em>write</em> anything.</p>
+<pre>Phase I:  lock, read, write
+          commit
+          release all locks</pre>
+<p><strong>Theorem.</strong> Strict 2PL has no dirty reads, and therefore no
+cascading rollback.</p>
+<p><strong>However</strong>, strict 2PL can still lead to transaction failure
+&mdash; that is, to deadlock. Holding every lock until commit makes deadlock
+more likely, not less. Strict 2PL trades one failure mode for another, and the
+one it chooses is the one that can be detected and repaired while it is
+happening.</p>
+<p><strong>Note the one word that changes.</strong> 2PL says &ldquo;cannot
+<em>lock</em> anything after an unlock&rdquo;; strict 2PL says &ldquo;cannot
+<em>write</em> anything after an unlock&rdquo;. Strict 2PL implies 2PL in
+practice because its unlocks all happen at the end, together.</p></div>
+
+<h2 id="log"><span class="secnum">13.5</span>The log and recovery</h2>
+
+<div class="box worked"><span class="bt">The system log</span>
+<p>The <strong>system log</strong> keeps track of all transaction operations
+that affect the values of database items. Four kinds of record:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Record</th><th>Written</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>&lt;begin, T&gt;</code></td><td>when <code>T</code> starts</td></tr>
+<tr><td>2</td><td><code>&lt;commit, T&gt;</code></td><td>when <code>T</code> commits</td></tr>
+<tr><td>3</td><td><code>&lt;abort, T&gt;</code></td><td>when <code>T</code> is rolled back</td></tr>
+<tr><td>4</td><td><code>&lt;T, x, v&gt;</code></td><td>when <code>T</code> writes the value <code>v</code> into item <code>x</code></td></tr>
+</tbody></table></div>
+<p>and two places it can live:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Log</th><th>Is</th></tr></thead>
+<tbody>
+<tr><td><strong>volatile</strong></td><td>written in the primary memory</td></tr>
+<tr><td><strong>persistent</strong></td><td>obtained by flushing the volatile log into stable storage</td></tr>
+</tbody></table></div>
+<p>Three agents move things between them, all asynchronous:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Agent</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td>log writer</td><td>writes the volatile log &mdash; a begin record when <code>T</code> starts, an update record when it writes, a commit record when it commits</td></tr>
+<tr><td>log flush</td><td>transfers volatile log records to the persistent log on stable storage</td></tr>
+<tr><td>log executor</td><td>reads the persistent log and executes exactly those transactions that are not yet executed but have a commit record there, performing their updates in the database; when all of a transaction's updates are executed it is marked executed and its locks are released</td></tr>
+</tbody></table></div>
+<p><strong>The commit record in the <em>persistent</em> log is the only thing
+that counts.</strong> Everything in the recovery rules below reduces to one
+question: is it there?</p></div>
+
+<div class="box worked"><span class="bt">What a crash costs</span>
+<p><strong>A transaction <code>T</code> crashes:</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th>When</th><th>Consequence</th></tr></thead>
+<tbody>
+<tr><td>before issuing its commit record</td><td>nothing happens &mdash; it takes care of itself, because nothing has been written</td></tr>
+<tr><td>after issuing the commit record into the volatile log but before it is transferred to the persistent log</td><td><code>T</code> will run properly, since it is already committed and the transaction is saved</td></tr>
+</tbody></table></div>
+<p><strong>The database engine crashes</strong> &mdash; a system failure in the
+CPU, with the volatile log destroyed &mdash; before the commit record, or after
+it reached the volatile log but before it was transferred to the persistent
+log. In both cases, <code>T</code> will not run.</p>
+<p><strong>The recovery protocol:</strong></p>
+<pre>forbid new transactions
+execute the log         those update records belonging to transactions
+                        that have a commit record in the persistent log
+put a checkpoint in the persistent log
+claim back all the locks
+allow new transactions</pre>
+<p><strong>In which order are the transaction steps executed?</strong> In the
+order of the log, or transaction by transaction &mdash; either is fine, because
+the equivalent serial schedule is given by the order of the commit records in
+the log.</p>
+<p><strong>And if the recovery itself fails, just redo the recovery.</strong>
+Log records are independent: executed once or more than once, they give the
+same result. That is <em>idempotence</em>, and it is what lets the recovery
+procedure be restarted from the top without anybody keeping track of how far it
+got.</p></div>
+
+
+<h2 id="ex"><span class="secnum">13.6</span>Exercises</h2>
+
+<p>Thirteen exercises, in the order the lectures give the material: schedules
+to classify, serial orders to produce, locks to place, and a log to replay.
+Every conflict graph below was built from the schedule mechanically and tested
+for cycles, and every serial order was produced by topological sorting and then
+checked against the view tables &mdash; the script is
+<code>sql/check_set13.py</code>.</p>
+
+<details class="prob"><summary data-label="Exercise 13.1">
+<p>(a) Let <code>S&#8321;</code> be the following schedule. Apply the
+appropriate algorithm to determine if <code>S&#8321;</code> is conflict
+serializable. Show your work.</p>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="5">S&#8321;</th></tr>
+<tr><th style="text-align:center">step</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">C</th><th style="text-align:center">D</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>R(x)</td><td></td><td></td><td></td></tr>
+<tr><td>2</td><td>W(x)</td><td></td><td></td><td></td></tr>
+<tr><td>3</td><td></td><td>R(x)</td><td></td><td></td></tr>
+<tr><td>4</td><td>R(z)</td><td></td><td></td><td></td></tr>
+<tr><td>5</td><td></td><td></td><td></td><td>R(v)</td></tr>
+<tr><td>6</td><td></td><td></td><td></td><td>R(z)</td></tr>
+<tr><td>7</td><td></td><td></td><td></td><td>W(z)</td></tr>
+<tr><td>8</td><td></td><td></td><td></td><td>W(v)</td></tr>
+<tr><td>9</td><td></td><td>R(v)</td><td></td><td></td></tr>
+<tr><td>10</td><td></td><td>W(v)</td><td></td><td></td></tr>
+<tr><td>11</td><td></td><td></td><td>R(v)</td><td></td></tr>
+<tr><td>12</td><td>R(y)</td><td></td><td></td><td></td></tr>
+<tr><td>13</td><td>W(y)</td><td></td><td></td><td></td></tr>
+<tr><td>14</td><td></td><td></td><td>R(y)</td><td></td></tr>
+<tr><td>15</td><td></td><td></td><td>W(y)</td><td></td></tr>
+<tr><td>16</td><td></td><td>W(x)</td><td></td><td></td></tr>
+</tbody></table></div>
+<p>(b) If your answer to part (a) is &ldquo;yes&rdquo;, write a serial schedule
+that is equivalent to <code>S&#8321;</code>. Explain your answer briefly.<br>
+(c) Let <code>S&#8322;</code> be the following schedule. Apply the appropriate
+algorithm to determine if <code>S&#8322;</code> is conflict serializable. Show
+your work.</p>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th colspan="5">S&#8322;</th></tr>
+<tr><th style="text-align:center">step</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">C</th><th style="text-align:center">D</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>R(x)</td><td></td><td></td><td></td></tr>
+<tr><td>2</td><td></td><td>R(x)</td><td></td><td></td></tr>
+<tr><td>3</td><td>W(x)</td><td></td><td></td><td></td></tr>
+<tr><td>4</td><td>R(z)</td><td></td><td></td><td></td></tr>
+<tr><td>5</td><td></td><td></td><td></td><td>R(v)</td></tr>
+<tr><td>6</td><td></td><td></td><td></td><td>R(z)</td></tr>
+<tr><td>7</td><td></td><td></td><td></td><td>W(z)</td></tr>
+<tr><td>8</td><td></td><td></td><td></td><td>W(v)</td></tr>
+<tr><td>9</td><td></td><td>R(v)</td><td></td><td></td></tr>
+<tr><td>10</td><td></td><td>W(v)</td><td></td><td></td></tr>
+<tr><td>11</td><td></td><td></td><td>R(v)</td><td></td></tr>
+<tr><td>12</td><td>R(y)</td><td></td><td></td><td></td></tr>
+<tr><td>13</td><td>W(y)</td><td></td><td></td><td></td></tr>
+<tr><td>14</td><td></td><td></td><td>R(y)</td><td></td></tr>
+<tr><td>15</td><td></td><td></td><td>W(y)</td><td></td></tr>
+</tbody></table></div>
+<p>(d) If your answer to part (c) is &ldquo;yes&rdquo;, write a serial schedule
+that is equivalent to <code>S&#8322;</code>. Explain your answer briefly.</p></summary>
+<div class="sol">
+<p><strong>(a) Yes.</strong> The conflict graph of <code>S&#8321;</code>:</p>
+<div class="fig" style="--figmax:21rem">
+<svg viewBox="0 0 420 250" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M218.7 56.9 Q249.7 94.2 293.4 115.2"/>
+    <path d="M293.4 115.2 L283.5 114.9 L287.0 107.7 Z" fill="currentColor"/>
+    <path d="M210.0 61.1 Q197.3 122.5 210.0 183.9"/>
+    <path d="M210.0 183.9 L204.3 175.9 L212.1 174.3 Z" fill="currentColor"/>
+    <path d="M201.3 56.9 Q157.6 77.9 126.6 115.2"/>
+    <path d="M126.6 115.2 L129.3 105.7 L135.4 110.8 Z" fill="currentColor"/>
+    <path d="M297.3 131.8 Q253.6 152.7 222.6 190.0"/>
+    <path d="M222.6 190.0 L225.3 180.6 L231.4 185.7 Z" fill="currentColor"/>
+    <path d="M125.0 125.0 Q207.5 141.3 290.0 125.0"/>
+    <path d="M290.0 125.0 L281.9 130.7 L280.4 122.8 Z" fill="currentColor"/>
+    <path d="M122.7 131.8 Q153.7 169.1 197.4 190.0"/>
+    <path d="M197.4 190.0 L187.5 189.8 L191.0 182.5 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="210.0" cy="50.1" r="7"/>
+    <circle cx="306.0" cy="125.0" r="7"/>
+    <circle cx="210.0" cy="199.9" r="7"/>
+    <circle cx="114.0" cy="125.0" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="230.0" y="36.1" font-size="14" text-anchor="middle">A</text>
+    <text x="326.0" y="111.0" font-size="14" text-anchor="middle">B</text>
+    <text x="230.0" y="219.9" font-size="14" text-anchor="middle">C</text>
+    <text x="94.0" y="145.0" font-size="14" text-anchor="middle">D</text>
+    <text x="232.8" y="98.2" font-size="12" text-anchor="middle">x</text>
+    <text x="188.1" y="109.3" font-size="12" text-anchor="middle">y</text>
+    <text x="161.7" y="65.5" font-size="12" text-anchor="middle">z</text>
+    <text x="257.7" y="140.4" font-size="12" text-anchor="middle">v</text>
+    <text x="184.4" y="152.5" font-size="12" text-anchor="middle">v</text>
+    <text x="136.8" y="173.1" font-size="12" text-anchor="middle">v</text>
+  </g>
+</svg>
+<figcaption>The conflict graph of <code>S&#8321;</code>: acyclic.</figcaption>
+</div>
+<pre>A &rarr; B  (x)      A &rarr; C  (y)      A &rarr; D  (z)
+B &rarr; C  (v)      D &rarr; B  (v)      D &rarr; C  (v)</pre>
+<p>The graph is acyclic, hence <code>S&#8321;</code> is conflict
+serializable.</p>
+<p><strong>(b)</strong> The equivalent serial schedule is obtained by
+topological sorting. Repeatedly list a node whose in-degree is 0 and remove it,
+together with the arcs incident out of it:</p>
+<pre>indegree 0: A   &rarr;   remove A, and the arcs to B, C, D
+indegree 0: D   &rarr;   remove D, and the arcs to B, C
+indegree 0: B   &rarr;   remove B, and the arc to C
+indegree 0: C
+
+                         A D B C</pre>
+<p><strong>(c) No.</strong> The conflict graph of <code>S&#8322;</code>
+differs in one arc, and that arc is fatal:</p>
+<div class="fig" style="--figmax:21rem">
+<svg viewBox="0 0 420 250" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M297.3 118.2 Q266.3 80.9 222.6 60.0"/>
+    <path d="M222.6 60.0 L232.5 60.2 L229.0 67.5 Z" fill="currentColor"/>
+    <path d="M210.0 61.1 Q197.3 122.5 210.0 183.9"/>
+    <path d="M210.0 183.9 L204.3 175.9 L212.1 174.3 Z" fill="currentColor"/>
+    <path d="M201.3 56.9 Q157.6 77.9 126.6 115.2"/>
+    <path d="M126.6 115.2 L129.3 105.7 L135.4 110.8 Z" fill="currentColor"/>
+    <path d="M297.3 131.8 Q253.6 152.7 222.6 190.0"/>
+    <path d="M222.6 190.0 L225.3 180.6 L231.4 185.7 Z" fill="currentColor"/>
+    <path d="M125.0 125.0 Q207.5 141.3 290.0 125.0"/>
+    <path d="M290.0 125.0 L281.9 130.7 L280.4 122.8 Z" fill="currentColor"/>
+    <path d="M122.7 131.8 Q153.7 169.1 197.4 190.0"/>
+    <path d="M197.4 190.0 L187.5 189.8 L191.0 182.5 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="210.0" cy="50.1" r="7"/>
+    <circle cx="306.0" cy="125.0" r="7"/>
+    <circle cx="210.0" cy="199.9" r="7"/>
+    <circle cx="114.0" cy="125.0" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="230.0" y="36.1" font-size="14" text-anchor="middle">A</text>
+    <text x="326.0" y="111.0" font-size="14" text-anchor="middle">B</text>
+    <text x="230.0" y="219.9" font-size="14" text-anchor="middle">C</text>
+    <text x="94.0" y="145.0" font-size="14" text-anchor="middle">D</text>
+    <text x="283.2" y="84.9" font-size="12" text-anchor="middle">x</text>
+    <text x="188.1" y="109.3" font-size="12" text-anchor="middle">y</text>
+    <text x="161.7" y="65.5" font-size="12" text-anchor="middle">z</text>
+    <text x="257.7" y="140.4" font-size="12" text-anchor="middle">v</text>
+    <text x="184.4" y="152.5" font-size="12" text-anchor="middle">v</text>
+    <text x="136.8" y="173.1" font-size="12" text-anchor="middle">v</text>
+  </g>
+</svg>
+<figcaption>The conflict graph of <code>S&#8322;</code>: the arc over
+<code>x</code> now runs the other way.</figcaption>
+</div>
+<p>The graph contains the cycle</p>
+<pre>A &rarr; D &rarr; B &rarr; A</pre>
+<p>so <code>S&#8322;</code> is not conflict serializable.</p>
+<p><strong>(d) None.</strong></p>
+<p><strong>The two schedules differ in two steps and nothing else.</strong> In
+<code>S&#8321;</code>, <code>A</code> writes <code>x</code> at step 2 and
+<code>B</code> reads it at step 3, giving <code>A &rarr; B</code>; in
+<code>S&#8322;</code>, <code>B</code> reads <code>x</code> at step 2 and
+<code>A</code> writes it at step 3, giving <code>B &rarr; A</code>. Every other
+arc is identical. Reversing one arc closes the cycle
+<code>A &rarr; D &rarr; B &rarr; A</code> &mdash; which was already there as a
+path, waiting for a return edge.</p>
+<p><strong>Find the cycle by running the algorithm, not by looking.</strong>
+In <code>S&#8322;</code> every node has in-degree at least 1 from the start:
+<code>A</code> from <code>B</code>, <code>B</code> from <code>D</code>,
+<code>C</code> from three places, <code>D</code> from <code>A</code>. The
+construction stops immediately and reports the cycle. On a six-node graph
+&mdash; Exercise 13.3 &mdash; that is the only way to be sure.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.2">Determine whether the
+following schedule is correct and prove your answer. If your answer is
+&ldquo;yes&rdquo;, construct an equivalent serial schedule, and explain your
+construction.
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">C</th><th style="text-align:center">D</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>R(z)</td><td></td><td></td><td></td></tr>
+<tr><td>2</td><td></td><td>R(y)</td><td></td><td></td></tr>
+<tr><td>3</td><td></td><td></td><td>R(y)</td><td></td></tr>
+<tr><td>4</td><td></td><td></td><td>W(y)</td><td></td></tr>
+<tr><td>5</td><td></td><td></td><td></td><td>R(y)</td></tr>
+<tr><td>6</td><td></td><td>R(x)</td><td></td><td></td></tr>
+<tr><td>7</td><td></td><td></td><td>W(x)</td><td></td></tr>
+<tr><td>8</td><td>W(x)</td><td></td><td></td><td></td></tr>
+<tr><td>9</td><td></td><td>R(z)</td><td></td><td></td></tr>
+<tr><td>10</td><td></td><td></td><td></td><td>R(x)</td></tr>
+<tr><td>11</td><td></td><td></td><td></td><td>W(z)</td></tr>
+<tr><td>12</td><td></td><td>W(v)</td><td></td><td></td></tr>
+<tr><td>13</td><td>R(v)</td><td></td><td></td><td></td></tr>
+<tr><td>14</td><td>W(v)</td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+</summary>
+<div class="sol">
+<p><strong>Correct</strong>, because it is conflict serializable. The conflict
+graph is acyclic:</p>
+<div class="fig" style="--figmax:22rem">
+<svg viewBox="0 0 440 260" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M211.3 58.8 Q165.3 81.0 132.6 120.2"/>
+    <path d="M132.6 120.2 L135.3 110.7 L141.5 115.8 Z" fill="currentColor"/>
+    <path d="M311.3 123.2 Q278.6 84.0 232.6 61.8"/>
+    <path d="M232.6 61.8 L242.5 62.2 L239.0 69.4 Z" fill="currentColor"/>
+    <path d="M311.3 136.8 Q265.3 159.0 232.6 198.2"/>
+    <path d="M232.6 198.2 L235.3 188.7 L241.5 193.8 Z" fill="currentColor"/>
+    <path d="M309.0 130.0 Q222.5 113.0 136.0 130.0"/>
+    <path d="M136.0 130.0 L144.1 124.3 L145.6 132.2 Z" fill="currentColor"/>
+    <path d="M220.0 197.0 Q233.3 132.5 220.0 68.0"/>
+    <path d="M220.0 68.0 L225.7 76.0 L217.9 77.6 Z" fill="currentColor"/>
+    <path d="M211.3 201.2 Q178.6 162.0 132.6 139.8"/>
+    <path d="M132.6 139.8 L142.5 140.2 L139.0 147.4 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="220.0" cy="52.0" r="7"/>
+    <circle cx="320.0" cy="130.0" r="7"/>
+    <circle cx="220.0" cy="208.0" r="7"/>
+    <circle cx="120.0" cy="130.0" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="240.0" y="38.0" font-size="14" text-anchor="middle">A</text>
+    <text x="340.0" y="116.0" font-size="14" text-anchor="middle">B</text>
+    <text x="240.0" y="228.0" font-size="14" text-anchor="middle">C</text>
+    <text x="100.0" y="116.0" font-size="14" text-anchor="middle">D</text>
+    <text x="170.1" y="68.3" font-size="12" text-anchor="middle">x,z</text>
+    <text x="295.9" y="88.6" font-size="12" text-anchor="middle">v,x</text>
+    <text x="270.1" y="146.3" font-size="12" text-anchor="middle">x,y</text>
+    <text x="246.7" y="110.2" font-size="12" text-anchor="middle">z</text>
+    <text x="242.1" y="154.6" font-size="12" text-anchor="middle">x</text>
+    <text x="195.9" y="166.6" font-size="12" text-anchor="middle">x,y</text>
+  </g>
+</svg>
+<figcaption>Every arc runs down and to the right once the nodes are ordered
+<code>B C A D</code>.</figcaption>
+</div>
+<pre>A &rarr; D  (x,z)    B &rarr; A  (v,x)    B &rarr; C  (x,y)
+B &rarr; D  (z)      C &rarr; A  (x)      C &rarr; D  (x,y)</pre>
+<p>Its topological sorting gives the equivalent serial schedule</p>
+<pre>B C A D</pre>
+<p><strong>Only <code>B</code> has in-degree 0</strong>, so the first step of
+the construction forces the whole answer: remove <code>B</code> and only
+<code>C</code> is free; remove <code>C</code> and only <code>A</code> is free.
+When every step is forced like this the serial order is unique, which is worth
+noticing &mdash; a schedule whose graph is a chain has exactly one equivalent
+serial schedule, and one with few arcs may have several.</p>
+<p><strong>Two arcs carry two items each and one carries one.</strong> The
+label is bookkeeping, not weight: one conflict is as binding as five. What
+matters for the answer is only which pairs appear and in which direction.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.3">Let <code>s</code> be
+the following transaction schedule.
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">K</th><th style="text-align:center">L</th><th style="text-align:center">M</th><th style="text-align:center">P</th><th style="text-align:center">Q</th><th style="text-align:center">R</th></tr></thead>
+<tbody>
+<tr><td>1</td><td></td><td></td><td>R(x)</td><td></td><td></td><td></td></tr>
+<tr><td>2</td><td></td><td></td><td>W(v)</td><td></td><td></td><td></td></tr>
+<tr><td>3</td><td>R(v)</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>4</td><td>W(y)</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>5</td><td></td><td></td><td></td><td>R(v)</td><td></td><td></td></tr>
+<tr><td>6</td><td></td><td></td><td></td><td></td><td></td><td>R(y)</td></tr>
+<tr><td>7</td><td></td><td></td><td></td><td></td><td></td><td>W(y)</td></tr>
+<tr><td>8</td><td></td><td></td><td>W(y)</td><td></td><td></td><td></td></tr>
+<tr><td>9</td><td></td><td>R(y)</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>10</td><td></td><td></td><td></td><td></td><td></td><td>W(x)</td></tr>
+<tr><td>11</td><td></td><td>W(w)</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>12</td><td></td><td></td><td>W(z)</td><td></td><td></td><td></td></tr>
+<tr><td>13</td><td></td><td></td><td></td><td></td><td>R(w)</td><td></td></tr>
+<tr><td>14</td><td></td><td>W(x)</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>15</td><td></td><td></td><td></td><td></td><td>W(z)</td><td></td></tr>
+<tr><td>16</td><td></td><td></td><td></td><td></td><td></td><td>W(z)</td></tr>
+</tbody></table></div>
+<p>(a) Is the schedule <code>s</code> correct? Prove your answer.<br>
+(b) Write a serial schedule (if any) that is conflict equivalent to the
+schedule <code>s</code>. Prove your answer. If <code>s</code> is not equivalent
+to any serial schedule, state it and prove your answer.</p></summary>
+<div class="sol">
+<p><strong>(a) No.</strong> The conflict graph of this schedule contains the
+following three arcs:</p>
+<pre>L &rarr;&#7813; Q    (from steps 11, 13)
+Q &rarr;&#7838; R    (from steps 15, 16)
+R &rarr;&#696; L    (from steps 7, 9)</pre>
+<p>These arcs form a cycle</p>
+<pre>L &rarr; Q &rarr; R &rarr; L</pre>
+<p>Since the conflict graph contains this cycle, the schedule is not conflict
+serializable, and for practical purposes not correct.</p>
+<p><strong>(b) Such a serial schedule does not exist</strong>, as proved in
+part (a).</p>
+<p><strong>Three arcs out of twelve settle it.</strong> The full graph on these
+six transactions has a dozen arcs and several cycles, and you do not have to
+find them: exhibiting one cycle is a complete proof. Pick the three steps that
+close it, name the step numbers, and stop.</p>
+<p><strong>Where to look for a cycle by hand.</strong> Scan for items that two
+transactions both write, or that one writes and another reads <em>in both
+directions</em> across the schedule. Here <code>L</code> writes <code>w</code>
+at step 11 and <code>Q</code> reads it at 13; <code>Q</code> writes
+<code>z</code> at 15 and <code>R</code> writes it at 16; <code>R</code> writes
+<code>y</code> at 7 and <code>L</code> reads it at 9. Each is a single
+step-pair, and three of them close the loop.</p>
+<p><strong>&ldquo;For practical purposes&rdquo; is the book being careful.</strong>
+Conflict serializability is sufficient for correctness, not necessary
+(&sect;13.3), so a cyclic conflict graph does not strictly prove the schedule
+incorrect &mdash; it could still be view serializable, as in Exercises 13.6 and
+13.7. Here it is not, but the proof that it is not would be the
+<code>6! = 720</code>-row view table.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.4">Let <code>s</code> be
+the following schedule. Remove one transaction from <code>s</code> so that the
+resulting schedule is <em>correct</em>. If this is impossible, explain why it
+is so.
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">A1</th><th style="text-align:center">A2</th><th style="text-align:center">A3</th><th style="text-align:center">A4</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>R(p)</td><td></td><td></td><td></td></tr>
+<tr><td>2</td><td></td><td></td><td></td><td>R(t)</td></tr>
+<tr><td>3</td><td>R(x)</td><td></td><td></td><td></td></tr>
+<tr><td>4</td><td>R(z)</td><td></td><td></td><td></td></tr>
+<tr><td>5</td><td></td><td>R(y)</td><td></td><td></td></tr>
+<tr><td>6</td><td></td><td>W(x)</td><td></td><td></td></tr>
+<tr><td>7</td><td></td><td></td><td></td><td>W(z)</td></tr>
+<tr><td>8</td><td>W(t)</td><td></td><td></td><td></td></tr>
+<tr><td>9</td><td></td><td></td><td>R(t)</td><td></td></tr>
+<tr><td>10</td><td></td><td></td><td>W(y)</td><td></td></tr>
+<tr><td>11</td><td>W(p)</td><td></td><td></td><td></td></tr>
+<tr><td>12</td><td></td><td></td><td>W(p)</td><td></td></tr>
+<tr><td>13</td><td></td><td></td><td>W(x)</td><td></td></tr>
+</tbody></table></div>
+</summary>
+<div class="sol">
+<p>The conflict graph of <code>s</code>, with each arc labelled by the items
+generating the corresponding conflict:</p>
+<div class="fig" style="--figmax:21rem">
+<svg viewBox="0 0 430 255" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M223.7 57.8 Q255.5 96.1 300.4 117.7"/>
+    <path d="M300.4 117.7 L290.5 117.4 L294.0 110.2 Z" fill="currentColor"/>
+    <path d="M215.0 62.1 Q202.0 125.0 215.0 187.9"/>
+    <path d="M215.0 187.9 L209.3 179.9 L217.1 178.3 Z" fill="currentColor"/>
+    <path d="M206.3 57.8 Q151.2 66.2 129.6 117.7"/>
+    <path d="M129.6 117.7 L129.4 107.8 L136.8 110.9 Z" fill="currentColor"/>
+    <path d="M304.3 134.3 Q259.5 155.9 227.6 194.1"/>
+    <path d="M227.6 194.1 L230.3 184.6 L236.4 189.7 Z" fill="currentColor"/>
+    <path d="M125.7 120.7 Q180.8 112.4 202.4 60.9"/>
+    <path d="M202.4 60.9 L202.6 70.7 L195.2 67.7 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="215.0" cy="51.1" r="7"/>
+    <circle cx="313.0" cy="127.5" r="7"/>
+    <circle cx="215.0" cy="203.9" r="7"/>
+    <circle cx="117.0" cy="127.5" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="235.0" y="37.1" font-size="14" text-anchor="middle">A1</text>
+    <text x="333.0" y="113.5" font-size="14" text-anchor="middle">A2</text>
+    <text x="235.0" y="223.9" font-size="14" text-anchor="middle">A3</text>
+    <text x="97.0" y="147.5" font-size="14" text-anchor="middle">A4</text>
+    <text x="238.5" y="99.8" font-size="12" text-anchor="middle">x</text>
+    <text x="193.0" y="111.4" font-size="12" text-anchor="middle">p,t,x</text>
+    <text x="161.1" y="60.8" font-size="12" text-anchor="middle">z</text>
+    <text x="263.9" y="143.4" font-size="12" text-anchor="middle">x,y</text>
+    <text x="170.9" y="125.7" font-size="12" text-anchor="middle">t</text>
+  </g>
+</svg>
+<figcaption>One cycle, between <code>A1</code> and <code>A4</code>.</figcaption>
+</div>
+<pre>A1 &rarr; A2  (x)        A1 &rarr; A3  (p,t,x)
+A1 &rarr; A4  (z)        A2 &rarr; A3  (x,y)
+A4 &rarr; A1  (t)</pre>
+<p><strong>The conflict graph has exactly one cycle:</strong></p>
+<pre>A1 &rarr; A4 &rarr; A1</pre>
+<p><strong>Removing either <code>A1</code> or <code>A4</code></strong> renders
+the graph acyclic, and the resulting schedule correct.</p>
+<p><strong>Removing <code>A2</code> or <code>A3</code> does nothing</strong>,
+because neither sits on the cycle. That is the question: not &ldquo;which
+transaction is involved in the most conflicts&rdquo; &mdash; <code>A1</code>
+has four arcs and <code>A3</code> has two incoming ones &mdash; but
+&ldquo;which transactions lie on every cycle&rdquo;.</p>
+<p><strong>The cycle is a two-cycle, which is the easiest kind to miss and the
+easiest to find.</strong> <code>A1</code> reads <code>z</code> before
+<code>A4</code> writes it, and <code>A4</code> reads <code>t</code> before
+<code>A1</code> writes it. Two items, opposite directions, two transactions.
+When a conflict graph has a cycle at all, check for two-cycles first: they need
+only one pair of transactions and two items to exist.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.5">Let <code>s</code> be
+the following schedule. Remove one transaction from <code>s</code> so that the
+resulting schedule is <em>incorrect</em>. If this is impossible, explain why it
+is so.
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">A1</th><th style="text-align:center">A2</th><th style="text-align:center">A3</th><th style="text-align:center">A4</th></tr></thead>
+<tbody>
+<tr><td>1</td><td></td><td>R(z)</td><td></td><td></td></tr>
+<tr><td>2</td><td></td><td></td><td>R(p)</td><td></td></tr>
+<tr><td>3</td><td></td><td>R(v)</td><td></td><td></td></tr>
+<tr><td>4</td><td>R(x)</td><td></td><td></td><td></td></tr>
+<tr><td>5</td><td></td><td>W(p)</td><td></td><td></td></tr>
+<tr><td>6</td><td>W(v)</td><td></td><td></td><td></td></tr>
+<tr><td>7</td><td></td><td></td><td>W(y)</td><td></td></tr>
+<tr><td>8</td><td></td><td>R(y)</td><td></td><td></td></tr>
+<tr><td>9</td><td></td><td></td><td></td><td>R(p)</td></tr>
+<tr><td>10</td><td></td><td></td><td></td><td>W(x)</td></tr>
+<tr><td>11</td><td></td><td>W(z)</td><td></td><td></td></tr>
+<tr><td>12</td><td></td><td></td><td></td><td>W(z)</td></tr>
+<tr><td>13</td><td></td><td></td><td></td><td>W(v)</td></tr>
+</tbody></table></div>
+</summary>
+<div class="sol">
+<p><strong>It is impossible.</strong> The conflict graph of <code>s</code> is:</p>
+<pre>A1 &rarr; A4  (v,x)      A2 &rarr; A1  (v)
+A2 &rarr; A4  (p,v,z)    A3 &rarr; A2  (p,y)</pre>
+<p>The conflict graph of <code>s</code> is evidently acyclic &mdash; the
+topological order is <code>A3 A2 A1 A4</code> &mdash; and so is any of its
+subgraphs. Hence, after removing any subset of transactions from <code>s</code>,
+the resulting schedule remains conflict serializable and thereby correct.</p>
+<p><strong>This is the monotonicity of &sect;13.3, used as an answer rather
+than as a remark.</strong> Removing a node from a directed graph removes its
+arcs and creates none, so an acyclic graph stays acyclic. No amount of deleting
+can make a conflict-serializable schedule incorrect.</p>
+<p><strong>Compare Exercise 13.4, and notice that the two questions are not
+mirror images.</strong> Making a schedule correct by deleting a transaction is
+sometimes possible and sometimes not, depending on where the cycles are.
+Making a correct one incorrect by deleting a transaction is <em>never</em>
+possible. The asymmetry is real, and it is the reason the property is called
+monotonic.</p>
+<p><strong>And it holds only for conflict serializability.</strong> A
+view-serializable schedule <em>can</em> be broken by removing transactions
+&mdash; &sect;13.3 says so, and the reason is visible in Exercise 13.6: the
+transaction you remove may be the one whose blind write made the view table
+match.</p>
+</div></details>
+
+
+<details class="prob"><summary data-label="Exercise 13.6">Let <code>s</code> be
+the following schedule of three transactions <code>A</code>, <code>B</code>,
+<code>C</code>. (The time line is directed from left to right.)
+<div class="tablewrap"><table class="ttab">
+<tbody>
+<tr><th style="text-align:center">A</th><td>R(x)</td><td></td><td>W(y)</td><td></td><td></td></tr>
+<tr><th style="text-align:center">B</th><td></td><td>R(y)</td><td></td><td>W(y)</td><td></td></tr>
+<tr><th style="text-align:center">C</th><td></td><td></td><td></td><td></td><td>W(y)</td></tr>
+</tbody></table></div>
+<p>(a) Is <code>s</code> conflict serializable? Prove your answer. If your
+answer is &ldquo;yes&rdquo;, construct a serial schedule that is conflict
+equivalent to <code>s</code> and explain your construction briefly.<br>
+(b) List the views of all transactions in the schedule <code>s</code>,
+including <code>T&#8734;</code>.<br>
+(c) Is <code>s</code> view serializable? Prove your answer. If your answer is
+&ldquo;yes&rdquo;, construct a serial schedule that is view equivalent to
+<code>s</code> and explain your construction briefly.</p></summary>
+<div class="sol">
+<p><strong>(a) No</strong> &mdash; the conflict graph contains a 2-cycle that
+involves transactions <code>A</code> and <code>B</code>:</p>
+<div class="fig" style="--figmax:17rem">
+<svg viewBox="0 0 360 210" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M186.5 48.3 Q193.3 102.6 243.2 124.9"/>
+    <path d="M243.2 124.9 L233.4 124.9 L236.6 117.6 Z" fill="currentColor"/>
+    <path d="M246.2 128.9 Q239.5 74.6 189.5 52.3"/>
+    <path d="M189.5 52.3 L199.4 52.4 L196.1 59.7 Z" fill="currentColor"/>
+    <path d="M173.5 48.3 Q136.8 80.4 116.8 124.9"/>
+    <path d="M116.8 124.9 L116.8 115.1 L124.1 118.3 Z" fill="currentColor"/>
+    <path d="M241.7 137.8 Q182.5 125.4 123.3 137.8"/>
+    <path d="M123.3 137.8 L131.2 132.0 L132.9 139.8 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="180.0" cy="39.5" r="7"/>
+    <circle cx="252.7" cy="137.8" r="7"/>
+    <circle cx="107.3" cy="137.8" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="200.0" y="25.5" font-size="14" text-anchor="middle">A</text>
+    <text x="272.7" y="157.8" font-size="14" text-anchor="middle">B</text>
+    <text x="87.3" y="157.8" font-size="14" text-anchor="middle">C</text>
+    <text x="184.1" y="96.8" font-size="12" text-anchor="middle">y</text>
+    <text x="248.6" y="88.5" font-size="12" text-anchor="middle">y</text>
+    <text x="136.3" y="67.5" font-size="12" text-anchor="middle">y</text>
+    <text x="199.1" y="120.1" font-size="12" text-anchor="middle">y</text>
+  </g>
+</svg>
+<figcaption><code>A</code> and <code>B</code> conflict over <code>y</code> in
+both directions.</figcaption>
+</div>
+<p><code>B</code> reads <code>y</code> before <code>A</code> writes it, giving
+<code>B &rarr; A</code>; and <code>A</code> writes <code>y</code> before
+<code>B</code> writes it, giving <code>A &rarr; B</code>.</p>
+<p><strong>(b)</strong></p>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th style="text-align:center">transaction</th><th style="text-align:center">sees item</th><th style="text-align:center">written by</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>x</td><td>T&#8320;</td></tr>
+<tr><td>B</td><td>y</td><td>T&#8320;</td></tr>
+<tr><td>C</td><td>&empty;</td><td></td></tr>
+<tr><td>T&#8734;</td><td>y</td><td>C</td></tr>
+</tbody></table></div>
+<p><strong>(c) Yes</strong> &mdash; the schedule <code>s</code> is equivalent
+to the serial schedule</p>
+<pre>B A C</pre>
+<p>since the view of each transaction in <code>BAC</code> is equivalent to that
+found in the answer to part (b).</p>
+<p><strong>The view table has four rows and the whole answer is in two of
+them.</strong> <code>C</code> reads nothing, so it is unconstrained except by
+<code>T&#8734;</code>; and <code>T&#8734;</code> must see <code>y</code>
+written by <code>C</code>, so <code>C</code> goes last. <code>B</code> must see
+<code>y</code> from <code>T&#8320;</code>, so nobody writes <code>y</code>
+before it &mdash; <code>B</code> goes first. That leaves <code>A</code> in the
+middle, and <code>BAC</code> is forced.</p>
+<p><strong>Why conflict serializability missed it.</strong> The arc
+<code>A &rarr; B</code> comes from both of them writing <code>y</code>. But
+nobody ever reads the value <code>A</code> wrote &mdash; <code>B</code>
+overwrites it and then <code>C</code> overwrites that. It is a blind write, and
+the conflict graph counts it as a constraint while the view table can see it
+makes no difference. That is the gap of &sect;13.3, in the smallest schedule
+that shows it.</p>
+<p><strong><code>x</code> is in the view table and never discriminates.</strong>
+Nobody writes it, so every schedule has <code>A</code> reading it from
+<code>T&#8320;</code>. Items only ever written by <code>T&#8320;</code> can be
+left out of the comparison, which is why the book's table lists only
+<code>y</code> against <code>T&#8734;</code>.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.7">Let <code>s</code> be
+the following schedule. Is <code>s</code> correct? Justify your answer.
+<div class="tablewrap"><table class="ttab">
+<tbody>
+<tr><th style="text-align:center">A1</th><td>R(x)</td><td></td><td></td><td>W(y)</td><td></td><td></td></tr>
+<tr><th style="text-align:center">A2</th><td></td><td></td><td>R(z)</td><td></td><td>W(y)</td><td></td></tr>
+<tr><th style="text-align:center">A3</th><td></td><td>W(y)</td><td></td><td></td><td></td><td>W(x)</td></tr>
+</tbody></table></div>
+</summary>
+<div class="sol">
+<p><strong>Yes, it is correct</strong> &mdash; although not conflict
+serializable.</p>
+<p><strong>Not conflict serializable:</strong> <code>A&#8321;</code> and
+<code>A&#8323;</code> conflict cyclically on the items <code>x</code> and
+<code>y</code>:</p>
+<div class="fig" style="--figmax:18rem">
+<svg viewBox="0 0 390 215" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M201.5 47.7 Q209.0 105.1 261.7 129.0"/>
+    <path d="M261.7 129.0 L251.8 128.9 L255.1 121.6 Z" fill="currentColor"/>
+    <path d="M264.7 133.0 Q257.2 75.6 204.5 51.7"/>
+    <path d="M204.5 51.7 L214.4 51.8 L211.1 59.1 Z" fill="currentColor"/>
+    <path d="M188.5 47.7 Q149.6 81.9 128.3 129.0"/>
+    <path d="M128.3 129.0 L128.4 119.1 L135.7 122.4 Z" fill="currentColor"/>
+    <path d="M260.2 141.8 Q197.5 128.9 134.8 141.8"/>
+    <path d="M134.8 141.8 L142.8 136.1 L144.4 143.9 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="195.0" cy="38.9" r="7"/>
+    <circle cx="271.2" cy="141.8" r="7"/>
+    <circle cx="118.8" cy="141.8" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="215.0" y="24.9" font-size="14" text-anchor="middle">A1</text>
+    <text x="291.2" y="161.8" font-size="14" text-anchor="middle">A3</text>
+    <text x="98.8" y="161.8" font-size="14" text-anchor="middle">A2</text>
+    <text x="199.9" y="98.2" font-size="12" text-anchor="middle">x</text>
+    <text x="266.3" y="90.5" font-size="12" text-anchor="middle">y</text>
+    <text x="149.9" y="68.5" font-size="12" text-anchor="middle">y</text>
+    <text x="215.1" y="123.8" font-size="12" text-anchor="middle">y</text>
+  </g>
+</svg>
+<figcaption><code>A&#8321;</code> reads <code>x</code> before
+<code>A&#8323;</code> writes it; <code>A&#8323;</code> writes <code>y</code>
+before <code>A&#8321;</code> does.</figcaption>
+</div>
+<p><strong>Correct anyway</strong>, because it is view equivalent to the serial
+schedule <code>s&#8242; = A&#8321; A&#8323; A&#8322;</code>. To verify, observe
+that both <code>s</code> and <code>s&#8242;</code> have the same view:</p>
+<pre>A&#8321;    sees   A&#8320; : W(x)
+A&#8322;    sees   A&#8320; : W(z)
+A&#8734;    sees   A&#8323; : W(x),  A&#8322; : W(y),  A&#8320; : W(z)</pre>
+<p><strong>Read the final-view line backwards and the order falls out.</strong>
+<code>A&#8323;</code> wrote the last <code>x</code>, so nothing writes
+<code>x</code> after it; <code>A&#8322;</code> wrote the last <code>y</code>, so
+it comes after <code>A&#8321;</code> and <code>A&#8323;</code>, which both also
+write <code>y</code>. And <code>A&#8321;</code> must read <code>x</code> from
+<code>A&#8320;</code>, so it comes before <code>A&#8323;</code>. That is
+<code>A&#8321; A&#8323; A&#8322;</code>, and there is no other.</p>
+<p><strong>Same shape as Exercise 13.6, one size up.</strong> Both have a
+transaction writing an item nobody reads; both are rejected by the conflict
+graph and accepted by the view table. If you can do these two, you can do the
+blind-write case in general &mdash; and if a schedule has no blind write, you
+never need the view table at all.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.8">Consider the
+following schedule.
+<div class="tablewrap"><table class="ttab">
+<thead>
+<tr><th style="text-align:center">step</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">C</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>R(x)</td><td></td><td></td></tr>
+<tr><td>2</td><td>W(x)</td><td></td><td></td></tr>
+<tr><td>3</td><td></td><td>R(x)</td><td></td></tr>
+<tr><td>4</td><td>R(z)</td><td></td><td></td></tr>
+<tr><td>5</td><td></td><td>R(z)</td><td></td></tr>
+<tr><td>6</td><td></td><td>W(z)</td><td></td></tr>
+<tr><td>7</td><td></td><td></td><td></td></tr>
+<tr><td>8</td><td></td><td>R(v)</td><td></td></tr>
+<tr><td>9</td><td></td><td>W(v)</td><td></td></tr>
+<tr><td>10</td><td></td><td></td><td>R(v)</td></tr>
+<tr><td>11</td><td>R(y)</td><td></td><td></td></tr>
+<tr><td>12</td><td>W(y)</td><td></td><td></td></tr>
+<tr><td>13</td><td></td><td></td><td>R(y)</td></tr>
+<tr><td>14</td><td></td><td></td><td>W(y)</td></tr>
+<tr><td>15</td><td></td><td>W(x)</td><td></td></tr>
+</tbody></table></div>
+<p>(a) Is this schedule serializable? Prove your answer.<br>
+(b) If your answer to part (a) is &ldquo;yes&rdquo;, write a serial schedule
+that is equivalent to this schedule. Explain your answer.<br>
+(c) Place all the necessary read and write lock steps and unlock steps into
+this schedule so that the resulting schedule is legal under the 2-phase locking
+protocol. If this is impossible, prove it.</p>
+<p>(In your answer to (c) you need not copy the entire schedule. Instead, give
+the number of the time slot for each inserted step, so that the time slots are
+numbered in increasing order along the time line. For example, if you wish to
+insert three new steps between steps 1 and 2, you may number them 1.3, 1.7 and
+1.8, in that order.)</p></summary>
+<div class="sol">
+<p><strong>(a) Yes.</strong> The serialization graph is acyclic, hence the
+schedule is conflict serializable and thereby correct:</p>
+<div class="fig" style="--figmax:17rem">
+<svg viewBox="0 0 360 200" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M186.5 43.3 Q206.5 87.8 243.2 119.9"/>
+    <path d="M243.2 119.9 L233.8 117.0 L239.1 111.0 Z" fill="currentColor"/>
+    <path d="M173.5 43.3 Q136.8 75.4 116.8 119.9"/>
+    <path d="M116.8 119.9 L116.8 110.1 L124.1 113.3 Z" fill="currentColor"/>
+    <path d="M241.7 132.8 Q182.5 120.4 123.3 132.8"/>
+    <path d="M123.3 132.8 L131.2 127.0 L132.9 134.8 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="180.0" cy="34.5" r="7"/>
+    <circle cx="252.7" cy="132.8" r="7"/>
+    <circle cx="107.3" cy="132.8" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="200.0" y="20.5" font-size="14" text-anchor="middle">A</text>
+    <text x="272.7" y="152.8" font-size="14" text-anchor="middle">B</text>
+    <text x="87.3" y="152.8" font-size="14" text-anchor="middle">C</text>
+    <text x="190.2" y="87.3" font-size="12" text-anchor="middle">x,z</text>
+    <text x="136.3" y="62.5" font-size="12" text-anchor="middle">y</text>
+    <text x="199.1" y="115.1" font-size="12" text-anchor="middle">v</text>
+  </g>
+</svg>
+<figcaption>Three arcs, all pointing forward.</figcaption>
+</div>
+<pre>A &rarr; B  (x,z)      A &rarr; C  (y)      B &rarr; C  (v)</pre>
+<p><strong>(b)</strong> Topological sorting of the serialization graph gives</p>
+<pre>A B C</pre>
+<p><strong>(c)</strong> Insert the lock and unlock steps as follows. Each
+transaction takes every lock it will need before releasing any of them, which
+is exactly what 2PL demands:</p>
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th style="text-align:center">step</th><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">C</th></tr></thead>
+<tbody>
+<tr><td>0.5</td><td>L(x)</td><td></td><td></td></tr>
+<tr><td>1</td><td>R(x)</td><td></td><td></td></tr>
+<tr><td>2</td><td>W(x)</td><td></td><td></td></tr>
+<tr><td>2.1</td><td>L(z)</td><td></td><td></td></tr>
+<tr><td>2.2</td><td>L(y)</td><td></td><td></td></tr>
+<tr><td>2.5</td><td>U(x)</td><td></td><td></td></tr>
+<tr><td>2.7</td><td></td><td>L(x)</td><td></td></tr>
+<tr><td>3</td><td></td><td>R(x)</td><td></td></tr>
+<tr><td>4</td><td>R(z)</td><td></td><td></td></tr>
+<tr><td>4.5</td><td>U(z)</td><td></td><td></td></tr>
+<tr><td>4.6</td><td></td><td>L(z)</td><td></td></tr>
+<tr><td>5</td><td></td><td>R(z)</td><td></td></tr>
+<tr><td>6</td><td></td><td>W(z)</td><td></td></tr>
+<tr><td>7.5</td><td></td><td>L(v)</td><td></td></tr>
+<tr><td>8</td><td></td><td>R(v)</td><td></td></tr>
+<tr><td>9</td><td></td><td>W(v)</td><td></td></tr>
+<tr><td>9.3</td><td></td><td>U(z)</td><td></td></tr>
+<tr><td>9.5</td><td></td><td>U(v)</td><td></td></tr>
+<tr><td>9.6</td><td></td><td></td><td>L(v)</td></tr>
+<tr><td>10</td><td></td><td></td><td>R(v)</td></tr>
+<tr><td>11</td><td>R(y)</td><td></td><td></td></tr>
+<tr><td>12</td><td>W(y)</td><td></td><td></td></tr>
+<tr><td>12.5</td><td>U(y)</td><td></td><td></td></tr>
+<tr><td>12.6</td><td></td><td></td><td>L(y)</td></tr>
+<tr><td>13</td><td></td><td></td><td>R(y)</td></tr>
+<tr><td>14</td><td></td><td></td><td>W(y)</td></tr>
+<tr><td>14.5</td><td></td><td></td><td>U(y)</td></tr>
+<tr><td>14.6</td><td></td><td></td><td>U(v)</td></tr>
+<tr><td>15</td><td></td><td>W(x)</td><td></td></tr>
+<tr><td>15.5</td><td></td><td>U(x)</td><td></td></tr>
+</tbody></table></div>
+<p><strong>Check the three transactions one at a time, which is all 2PL
+asks.</strong></p>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>locks at</th><th>first unlock at</th><th>2PL?</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>0.5, 2.1, 2.2</td><td>2.5</td><td>yes &mdash; every lock before 2.5</td></tr>
+<tr><td>B</td><td>2.7, 4.6, 7.5</td><td>9.3</td><td>yes</td></tr>
+<tr><td>C</td><td>9.6, 12.6</td><td>14.5</td><td>yes</td></tr>
+</tbody></table></div>
+<p><strong>Why <code>A</code> must lock <code>z</code> and <code>y</code> at
+steps 2.1 and 2.2</strong> &mdash; long before it uses them at steps 4 and 11
+&mdash; is the whole content of the protocol. It cannot wait until step 10 to
+lock <code>y</code>, because by then it has already released <code>x</code>.
+Everything a transaction will ever touch must be locked before it lets go of
+anything, which is why 2PL costs concurrency: <code>A</code> holds
+<code>y</code> from step 2.2 to step 12.5 without looking at it once.</p>
+<p><strong>The lock points give the serial order for free.</strong> The first
+unlocks are at 2.5 (<code>A</code>), 9.3 (<code>B</code>) and 14.5
+(<code>C</code>), in that order &mdash; which is <code>A B C</code>, the answer
+to part (b), obtained without drawing a graph.</p>
+<p><strong>The lecture works this exercise too</strong>, and asks two more
+parts: list the views of all transactions, and check view serializability
+against the serial schedule found in (b). Your notes and this page should
+agree; if they do not, the view table is the thing to recheck.</p>
+</div></details>
+
+
+<details class="prob"><summary data-label="Exercise 13.9">Let <code>s</code> be
+the following schedule of three transactions <code>A</code>, <code>B</code>,
+<code>C</code>. (The time line is directed from top to bottom.)
+<div class="tablewrap"><table class="ttab">
+<thead><tr><th style="text-align:center">A</th><th style="text-align:center">B</th><th style="text-align:center">C</th></tr></thead>
+<tbody>
+<tr><td></td><td></td><td>L(x)</td></tr>
+<tr><td></td><td></td><td>R(x)</td></tr>
+<tr><td></td><td></td><td>L(z)</td></tr>
+<tr><td></td><td></td><td>R(z)</td></tr>
+<tr><td></td><td></td><td>U(x)</td></tr>
+<tr><td></td><td>L(y)</td><td></td></tr>
+<tr><td></td><td>R(y)</td><td></td></tr>
+<tr><td></td><td>W(y)</td><td></td></tr>
+<tr><td></td><td>L(x)</td><td></td></tr>
+<tr><td></td><td>U(y)</td><td></td></tr>
+<tr><td>L(y)</td><td></td><td></td></tr>
+<tr><td>R(y)</td><td></td><td></td></tr>
+<tr><td></td><td>W(x)</td><td></td></tr>
+<tr><td></td><td></td><td>W(z)</td></tr>
+<tr><td></td><td></td><td>U(z)</td></tr>
+<tr><td></td><td>U(x)</td><td></td></tr>
+<tr><td>L(z)</td><td></td><td></td></tr>
+<tr><td>U(y)</td><td></td><td></td></tr>
+<tr><td>W(z)</td><td></td><td></td></tr>
+<tr><td>U(z)</td><td></td><td></td></tr>
+</tbody></table></div>
+<p>(a) What is a dirty read?<br>
+(b) Mark all dirty reads in the schedule <code>s</code> (if any), and for each
+of them explain why precisely it is dirty.</p></summary>
+<div class="sol">
+<p><strong>(a) A dirty read is a read of a data item written by a
+non-committed transaction.</strong></p>
+<p><strong>(b) <code>A : R(y)</code> is dirty</strong>, since this value of
+<code>y</code> was written by <code>B</code>, which could not possibly have
+committed by that time, as it yet executes <code>W(x)</code> afterwards.</p>
+<p>To verify that there are no other dirty reads, observe that all other items
+in the view of any of the transactions are written by <code>T&#8320;</code>
+&mdash; they belong to the initial state of the database &mdash; and
+<code>T&#8320;</code> has, by definition, committed prior to the beginning of
+the schedule.</p>
+<p><strong>The giveaway is a step that comes <em>after</em> the read.</strong>
+You cannot see a commit in this notation, so you prove a transaction had not
+committed by finding work it still had to do. <code>B</code> unlocks
+<code>y</code>, <code>A</code> reads it, and only then does <code>B</code>
+execute <code>W(x)</code>. A transaction that is still writing has not
+committed.</p>
+<p><strong>And this schedule is legal under 2PL.</strong> Check each
+transaction: <code>C</code> locks <code>x</code> and <code>z</code> before
+unlocking <code>x</code>; <code>B</code> locks <code>y</code> then
+<code>x</code> before unlocking <code>y</code>; <code>A</code> locks
+<code>y</code> then <code>z</code> before unlocking <code>y</code>. All three
+obey the protocol, and the dirty read happens anyway. <strong>2PL guarantees
+serializability and says nothing about commits</strong>, which is the entire
+reason &sect;13.4 goes on to define strict 2PL.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.10">Construct a schedule
+of two transactions which is legal under the 2-phase locking protocol, but
+contains a dirty read. Identify the dirty read, explain why it is dirty, and
+demonstrate that the schedule is indeed legal under the 2-phase locking
+protocol. If such a schedule does not exist, explain why.</summary>
+<div class="sol">
+<pre>T&#8321; : L(A)
+T&#8321; : W(A)
+T&#8321; : L(B)
+T&#8321; : U(A)
+T&#8322; : L(A)
+T&#8322; : R(A)
+T&#8321; : W(B)
+T&#8321; : U(B)</pre>
+<p>This schedule obeys the 2-phase locking protocol, since the individual data
+items are accessed only when locked, and no transaction locks anything after
+unlocking something. <code>T&#8321;</code> takes both of its locks &mdash;
+<code>L(A)</code> and <code>L(B)</code> &mdash; before its first unlock, and
+<code>T&#8322;</code> never unlocks at all.</p>
+<p>The step <code>T&#8322; : R(A)</code> is a dirty read, because
+<code>T&#8322;</code> is reading the value of <code>A</code> written by
+<code>T&#8321;</code>, at a point in time when <code>T&#8321;</code> has not yet
+committed. We know for certain that <code>T&#8321;</code> could not have
+committed by this time, because it issues an update at a later step.</p>
+<p><strong>Eight steps, and the shape is forced.</strong> You need
+<code>T&#8321;</code> to write something, release it, and still have work left
+to do &mdash; so <code>T&#8321;</code> needs a second item, and it must lock
+that second item before releasing the first. Two items and two transactions is
+the minimum, and the schedule above is essentially the only one.</p>
+<p><strong>Strict 2PL is exactly the rule that kills it.</strong> Under strict
+2PL, <code>T&#8321;</code> may not write after unlocking, so
+<code>W(B)</code> at step 7 becomes illegal; <code>T&#8321;</code> would have to
+do both writes, commit, and only then release <code>A</code> and
+<code>B</code>. By that time <code>T&#8322;</code>'s read is clean.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.11">
+<p>(a) Give an example of a schedule with only two transactions and two data
+items that is legal under the 2-phase locking protocol, but leads to a
+deadlock. If such a schedule does not exist, explain why.<br>
+(b) Give an example of a schedule that is valid under the 2-phase locking
+protocol and leads to a deadlock in which three transactions are involved.
+Present your schedule as a sequence of steps on a time line. Specify exactly
+when the lock-related steps occur and mark when exactly the deadlock is formed.
+Prove that your schedule is indeed valid under the 2-phase locking protocol and
+that the described deadlock indeed occurs.</p></summary>
+<div class="sol">
+<p><strong>(a)</strong></p>
+<pre>step    T&#8321;      T&#8322;
+ 1)    L(x)
+ 2)            L(y)
+ 3)    L(y)
+ 4)            L(x)
+ 5)    U(x)
+ 6)    U(y)
+ 7)            U(y)
+ 8)            U(x)</pre>
+<p><code>T&#8321;</code> is blocked at step 3, since <code>T&#8322;</code> is
+holding a lock on <code>y</code>. <code>T&#8322;</code> is blocked at step 4,
+since <code>T&#8321;</code> is holding a lock on <code>x</code>. The schedule
+is legal under the 2-phase locking protocol, since neither of the two
+transactions issues a lock request after an unlock request.</p>
+<p><strong>(b)</strong></p>
+<div class="ttrow">
+<pre>step    A       B       C
+ 1)    L(x)
+ 2)            L(y)
+ 3)                    L(z)
+ 4)    L(y)
+ 5)            L(z)
+ 6)                    L(x)</pre>
+<div class="fig" style="--figmax:16rem">
+<svg viewBox="0 0 360 205" role="img" aria-label="conflict graph">
+  <g class="wire">
+    <path d="M186.5 45.8 Q206.5 90.3 243.2 122.4"/>
+    <path d="M243.2 122.4 L233.8 119.5 L239.1 113.5 Z" fill="currentColor"/>
+    <path d="M241.7 135.3 Q182.5 122.9 123.3 135.3"/>
+    <path d="M123.3 135.3 L131.2 129.5 L132.9 137.3 Z" fill="currentColor"/>
+    <path d="M113.8 126.4 Q150.5 94.3 170.5 49.8"/>
+    <path d="M170.5 49.8 L170.4 59.7 L163.1 56.4 Z" fill="currentColor"/>
+  </g>
+  <g class="dot">
+    <circle cx="180.0" cy="37.0" r="7"/>
+    <circle cx="252.7" cy="135.3" r="7"/>
+    <circle cx="107.3" cy="135.3" r="7"/>
+  </g>
+  <g class="lbl">
+    <text x="200.0" y="23.0" font-size="14" text-anchor="middle">A</text>
+    <text x="272.7" y="155.3" font-size="14" text-anchor="middle">C</text>
+    <text x="87.3" y="155.3" font-size="14" text-anchor="middle">B</text>
+    <text x="190.2" y="89.8" font-size="12" text-anchor="middle">x</text>
+    <text x="199.1" y="117.6" font-size="12" text-anchor="middle">z</text>
+    <text x="150.9" y="115.2" font-size="12" text-anchor="middle">y</text>
+  </g>
+</svg>
+<figcaption>The deadlock graph. Each arc runs from the transaction holding a
+lock to the one waiting for it.</figcaption>
+</div>
+</div>
+<p>The proposed schedule evidently cannot violate 2PL, since it does not
+contain any unlock steps at all. Each transaction gets blocked upon issuing its
+second lock request, which is verified by the deadlock graph: the source of
+each arc is the transaction holding a lock, while the destination is the
+transaction that waits for that lock to be released.</p>
+<p><strong>The deadlock is formed at step 6</strong> &mdash; steps 4 and 5
+block <code>A</code> and <code>B</code>, but the graph is still a path until
+<code>C</code> requests <code>x</code> and closes it.</p>
+<p><strong>&ldquo;It cannot violate 2PL because it has no unlocks&rdquo; is a
+real proof, not a dodge.</strong> 2PL constrains only what happens after a
+transaction's first unlock, so a transaction that never unlocks satisfies it
+vacuously. That is also why these two schedules are such clean examples: they
+isolate deadlock from every other consideration.</p>
+<p><strong>Deadlock is the price of 2PL, and it is the cheaper price.</strong>
+An incorrect schedule cannot be detected while it runs and cannot be repaired
+afterwards; a deadlock is detected by one cycle check on a graph the lock
+manager already maintains, and is repaired by aborting one transaction.
+&sect;13.4's deadlock theorem is what makes that check possible.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.12">Consider a
+transaction processor which obeys the <strong>redo</strong> protocol.
+<p>(a) Explain the format and content of an entry in the redo log.<br>
+(b) Transaction <code>T&#8321;</code> has read items <code>a</code>,
+<code>b</code> and <code>c</code>, and written item <code>a</code>, giving it
+value 10. <code>T&#8321;</code> has issued a commit request. List in the
+correct sequence all the log records written on behalf of
+<code>T&#8321;</code>.<br>
+(c) Transaction <code>T&#8322;</code> has read items <code>a</code> and
+<code>b</code>, and written item <code>b</code>, giving it value 20.
+<code>T&#8322;</code> has issued a commit request. A system crash occurred
+before the last log record written on behalf of <code>T&#8322;</code> was
+written to the stable storage. Write this last record and list in the correct
+sequence all the actions that the recovery algorithm will perform on behalf of
+<code>T&#8322;</code>.<br>
+(d) Transaction <code>T&#8323;</code> has read items <code>a</code> and
+<code>b</code>, and written items <code>a</code> and <code>b</code>, giving
+<code>a</code> value 30 and <code>b</code> value 31. <code>T&#8323;</code> has
+issued a commit request. A system crash occurred after the last log record
+written on behalf of <code>T&#8323;</code> was written to the stable storage.
+Write this last record and list the actions the recovery algorithm will
+perform.<br>
+(e) Transaction <code>T&#8324;</code> has read items <code>b</code> and
+<code>c</code>, and written items <code>a</code> and <code>b</code>, giving
+<code>a</code> value 40 and <code>b</code> value 41. <code>T&#8324;</code> has
+issued a commit request. A checkpoint operation was done after the last log
+record written on behalf of <code>T&#8324;</code> was written to the stable
+storage. Next, a system crash occurred. List the actions the recovery algorithm
+will perform.<br>
+(f) Transaction <code>T&#8325;</code> reads items <code>a</code>,
+<code>b</code> and <code>c</code> and writes item <code>d</code>, giving it
+value 50. <code>T&#8325;</code> has been aborted because it was found in a
+deadlock. List in the correct sequence all the log records written on behalf of
+<code>T&#8325;</code>.</p></summary>
+<div class="sol">
+<p><strong>(a)</strong> Entries in the redo log correspond to transaction
+write steps; such an entry contains the transaction id, the address of the data
+item written, and the value written. Additionally, each transaction logs a
+begin record before it makes any other steps, and a commit record after it has
+finished all of its work. These two entry types are also identified by the
+transaction id.</p>
+<p><strong>(b)</strong></p>
+<pre>(T&#8321;, begin)
+(T&#8321;, a, 10)
+(T&#8321;, commit)</pre>
+<p>For each transaction, the log contains its begin and commit records, between
+which are the records for all items the transaction writes. <strong>The reads
+are not logged at all</strong> &mdash; a redo log records what has to be done
+again, and reading does not change the database.</p>
+<p><strong>(c)</strong> The lost record is</p>
+<pre>(T&#8322;, commit)</pre>
+<p>Since <code>T&#8322;</code> has no commit record in the log, the recovery
+algorithm will <strong>ignore it, as if it never existed</strong>.</p>
+<p><strong>(d)</strong> The last record is</p>
+<pre>(T&#8323;, commit)</pre>
+<p>The recovery algorithm will discover that <code>T&#8323;</code> committed
+in order, since its commit record is in the log. It will execute the write
+steps of <code>T&#8323;</code> &mdash; it will write items <code>a</code> and
+<code>b</code> into the database, giving <code>a</code> value 30 and
+<code>b</code> value 31. The effects of <code>T&#8323;</code> will be in the
+database.</p>
+<p><strong>(e) Nothing.</strong> The recovery algorithm will not know about
+<code>T&#8324;</code>, since there are no records for <code>T&#8324;</code> in
+the log &mdash; the log is reset to empty after each checkpointing, and one
+occurred after <code>T&#8324;</code> committed. The crash has no bearing on the
+effects of <code>T&#8324;</code>: system crashes do not affect the stable
+storage.</p>
+<p><strong>(f)</strong></p>
+<pre>(T&#8325;, begin)
+(T&#8325;, abort)</pre>
+<p>Observe that update records of <code>T&#8325;</code> should <em>not</em> be
+in the log, since the protocol assumes strict 2-phase locking. This means that
+write steps occur after a transaction is ready to commit, which can happen only
+after it has acquired all of its locks. A deadlock, however, may occur only
+when the transaction cannot acquire one or more of the necessary locks. Hence,
+at the time of abort, the transaction could not yet have written.</p>
+<p><strong>Parts (c), (d) and (e) are the same question with the crash moved
+one step later each time</strong>, and the answers are: ignored, replayed,
+irrelevant. The dividing line is never &ldquo;did the transaction finish?&rdquo;
+but &ldquo;is the commit record on stable storage, and is it after the last
+checkpoint?&rdquo;.</p>
+</div></details>
+
+<details class="prob"><summary data-label="Exercise 13.13">Consider a
+transaction processor which obeys the <strong>redo</strong> protocol. For each
+of the following, describe the recovery procedure that needs to be performed in
+order to restore the database to a consistent state. If the recovery is
+impossible, explain why.
+<p>(a) A system crash has occurred, which has not affected the disk, but has
+destroyed the content of the core memory, including the in-memory copy of the
+log.<br>
+(b) A disk crash has occurred, which has not affected the data files, but has
+destroyed the disk copy of the log, in addition to the core memory.<br>
+(c) A disk crash has occurred, which has not affected the data files, but has
+destroyed the core memory and a part of the disk copy of the log &mdash;
+precisely the part written <em>before</em> the last checkpoint.<br>
+(d) A disk crash has occurred, which has not affected the data files, but has
+destroyed the core memory and a part of the disk copy of the log &mdash;
+precisely the part written <em>after</em> the last checkpoint.</p></summary>
+<div class="sol">
+<p><strong>(a) Recovery succeeds.</strong> The redo recovery protocol will be
+invoked, which will execute the disk copy of the transaction log. Precisely,
+the updates of those transactions that have a commit record in the log will be
+propagated to the database, in the order in which they appear in the log. If
+the log contains a checkpoint record, then all the entries preceding it may be
+ignored, and only the entries following the checkpoint need to be executed.</p>
+<p><strong>(b) Recovery is impossible</strong>, since the permanent copy of the
+log is missing.</p>
+<p><strong>(c) Recovery succeeds.</strong> The redo recovery protocol will be
+invoked, which will execute the disk copy of the transaction log. Observe that
+this execution employs only the portion of the log written after the last
+checkpoint. Hence, the lost portion of the log is irrelevant.</p>
+<p><strong>(d) Recovery is impossible</strong>, since the relevant portion of
+the permanent copy of the log is missing.</p>
+<p><strong>Four cases, one question.</strong> Every answer turns on whether the
+<em>persistent</em> log survived from the last checkpoint onwards. The core
+memory never matters &mdash; losing the volatile log loses only records that
+had not been flushed, and a transaction whose commit record was not flushed is
+one the recovery is entitled to ignore. The data files never matter either, in
+these four cases, because redo recovery rebuilds their contents from the log
+rather than trusting them.</p>
+<p><strong>(c) and (d) are the pair worth staring at.</strong> The same amount
+of log is lost in both, and in one case it costs nothing and in the other it
+costs everything. That asymmetry is exactly what a checkpoint buys: it is a
+declaration that nothing before this point will ever be needed again.</p>
+</div></details>
+
+<div class="box note"><span class="bt">Where this set ends up</span>
+<p>Three definitions of correctness, in order of strength, and each one is a
+test you could actually run:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Correct means</th><th>Tested by</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>final state equivalent</td><td>comparing the end state</td><td>cheap, and wrong &mdash; it misses the intermediate states</td></tr>
+<tr><td>view serializable</td><td><code>k!</code> view tables</td><td>NP-complete</td></tr>
+<tr><td>conflict serializable</td><td>one graph, one cycle check</td><td>quadratic in the steps</td></tr>
+</tbody></table></div>
+<p>The last two are related in one direction only: conflict serializable
+implies view serializable, and the gap between them is exactly the blind
+writes. Neither is usable by a live scheduler, because both need the whole
+schedule before they can judge it.</p>
+<p>So the protocol replaces the test:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Protocol</th><th>Rule</th><th>Guarantees</th><th>Costs</th></tr></thead>
+<tbody>
+<tr><td>2PL</td><td>no lock after the first unlock</td><td>conflict serializability</td><td>deadlock</td></tr>
+<tr><td>strict 2PL</td><td>no write after the first unlock</td><td>no dirty reads, no cascading rollback</td><td>deadlock, more of it</td></tr>
+</tbody></table></div>
+<p>Each transaction obeys its rule alone, with no look-ahead and almost no
+bookkeeping &mdash; the four requirements of &sect;13.3 &mdash; and the
+scheduler never builds a graph. The one graph it does build is the wait-for
+graph, and it builds that to find deadlocks, not to find incorrectness.</p>
+<p>What this set has not asked: how the lock manager chooses a victim, what
+granularity to lock at (a row? a block? a table?), or what the undo log does
+that the redo log does not. All three are real, and none is in this course.</p></div>
+
+    <nav class="pagenav">
+      <a class="prev" href="ex-index.html"><span>Previous</span>Set 12. Indexes and B-trees</a>
+      <a class="next" href="ex-midterm.html"><span>Next</span>Midterm review</a>
+    </nav>
+    <footer class="site">
+      <em>Database Systems</em> &middot; CSCI 331, Queens College CUNY.
+    </footer>
+  </main>
+</div>
+</body>
+</html>
